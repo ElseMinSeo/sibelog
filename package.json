@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "import:public-data": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-public-data.ts"
   },
   "dependencies": {
