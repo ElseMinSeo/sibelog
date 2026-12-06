@@ -1,0 +1,45 @@
+// 튜닝 숫자와 점수 문구는 여기 한 곳에만 둔다 (SPEC §14 "코드에 박지 말 것").
+// 값을 바꾸면 다음 평가 저장부터 적용된다. BAYES_C를 바꿨으면 운영자 화면에서
+// "점수 다시 계산"을 누르거나 다음 밤 계산을 기다린다.
+
+/** 베이지안 평균의 C. 클수록 리뷰가 적은 가게가 평균(m) 쪽으로 끌려간다. */
+export const BAYES_C = 10
+
+/** 평가 화면에 머문 시간이 이보다 짧으면 저장은 하되 무효로 표시한다 (조용히). */
+export const MIN_DWELL_MS = 3000
+
+/** 한 평가에 고를 수 있는 태그 수 (이유 태그 포함). */
+export const MAX_TAGS = 5
+
+/** 유효 리뷰가 이보다 적으면 점수 옆에 건수를 같이 보여 준다 (SPEC §8). */
+export const LOW_COUNT_THRESHOLD = 20
+
+/** 한 줄 코멘트 최대 글자 수. DB 제약(300)과 같아야 한다. */
+export const COMMENT_MAX = 300
+
+/** 가게 등록 중복 경고: 이름 유사도(0~1)가 이 값 이상이면 경고한다. */
+export const DUPLICATE_NAME_SIMILARITY = 0.6
+
+/** 가게 이름·주소 길이. DB 제약과 같아야 한다. */
+export const NAME_MAX = 60
+export const ADDRESS_MIN = 5
+export const ADDRESS_MAX = 200
+
+/** 점수 문구 (SPEC §3). 입력 화면에는 문구만 보여 준다. 3점은 제안 문구, 4·5점은 미확정. */
+export const SCORE_LABELS = [
+  "다시 갈 일은 없다",
+  "또 가도 괜찮다",
+  "남한테 추천할 수 있다",
+  "일부러 찾아갈 만하다",
+  "이 동네에서 이 음식은 여기다",
+  "이것 하나 먹으러 멀리 갈 만하다",
+] as const
+
+/** 가격대 1~5 (SPEC §5는 양끝만 정함. 가운데 세 칸은 초안). 1인 기준. */
+export const PRICE_BANDS = [
+  { value: 1, label: "1만원 미만" },
+  { value: 2, label: "1만원대" },
+  { value: 3, label: "2~3만원대" },
+  { value: 4, label: "4~9만원대" },
+  { value: 5, label: "10만원 이상" },
+] as const

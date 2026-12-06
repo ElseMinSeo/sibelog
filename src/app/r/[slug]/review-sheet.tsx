@@ -1,0 +1,339 @@
+"use client"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useActionState, useEffect, useState, useTransition } from "react"
+import { ChevronDownIcon } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Textarea } from "@/components/ui/textarea"
+import { COMMENT_MAX, MAX_TAGS } from "@/config/rating"
+import { scoreLabel } from "@/lib/rating/format"
+import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
+import type { Tag } from "@/lib/rating/tags"
+import { cn } from "@/lib/utils"
+import { saveReview, startReview, type SaveReviewState } from "./actions"
+
+export type ReviewSheetProps = {
+  restaurant: { id: number; name: string; path: string }
+  tags: { taste: Tag[]; other: Tag[]; reasons: { negative: Tag[]; positive: Tag[] } }
+  myReview: {
+    taste_score: number
+    value_score: number | null
+    revisit_intent: boolean | null
+    comment: string | null
+    tagIds: number[]
+  } | null
+  loggedIn: boolean
+  /** /r/[slug]/review 주소로 들어오면 처음부터 열려 있다 (로그인 뒤 돌아온 경우 등) */
+  defaultOpen: boolean
+}
+
+export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen }: ReviewSheetProps) {
+  const router = useRouter()
+  const [open, setOpen] = useState(defaultOpen)
+  const label = myReview ? "내 평가 고치기" : "평가 남기기"
+
+  if (!loggedIn) {
+    // 로그인은 이 버튼을 누른 순간에만 (SPEC §7). 끝나면 평가 화면으로 돌아온다.
+    const href = `/login?next=${encodeURIComponent(`${restaurant.path}/review`)}`
+    return <Triggers label={label} render={(props) => <Link href={href} {...props} />} />
+  }
+
+  function onOpenChange(next: boolean) {
+    setOpen(next)
+    if (!next && defaultOpen) router.replace(restaurant.path, { scroll: false })
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Triggers label={label} render={(props) => <DialogTrigger {...props} />} />
+      <DialogContent
+        // 열릴 때 첫 점수 버튼에 초점이 가면 "0"이 골라진 것처럼 보인다. 시트 자체에 초점을 둔다.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement | null)?.focus()
+        }}
+        className={cn(
+          "flex max-h-[92dvh] flex-col gap-0 p-0 motion-reduce:animate-none md:max-w-lg",
+          // 휴대폰: 아래에서 올라오는 시트, 데스크톱: 화면 가운데 창 (SPEC §8)
+          "max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:data-open:slide-in-from-bottom-8",
+        )}
+      >
+        {open ? (
+          <ReviewForm
+            restaurant={restaurant}
+            tags={tags}
+            myReview={myReview}
+            onSaved={() => {
+              toast.success(myReview ? "평가를 고쳤어요." : "평가를 저장했어요.")
+              onOpenChange(false)
+              router.refresh()
+            }}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+type TriggerProps = { className: string; children: React.ReactNode }
+
+/** 휴대폰은 화면 아래 고정 버튼 (엄지 닿는 곳), 데스크톱은 점수 옆 버튼. */
+function Triggers({ label, render }: { label: string; render: (p: TriggerProps) => React.ReactNode }) {
+  const base =
+    "inline-flex h-12 w-full items-center justify-center keycap rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px"
+  return (
+    <>
+      <div className="mt-5 hidden md:block">{render({ className: base, children: label })}</div>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        {render({ className: base, children: label })}
+      </div>
+    </>
+  )
+}
+
+function ReviewForm({
+  restaurant,
+  tags,
+  myReview,
+  onSaved,
+}: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: () => void }) {
+  const [state, formAction, saving] = useActionState<SaveReviewState, FormData>(async (prev, fd) => {
+    const result = await saveReview(prev, fd)
+    if (result?.ok) onSaved()
+    return result
+  }, null)
+  const [token, setToken] = useState("")
+  const [, startTokenTransition] = useTransition()
+  const [score, setScore] = useState<number | null>(myReview?.taste_score ?? null)
+  const [selected, setSelected] = useState<number[]>(myReview?.tagIds ?? [])
+  const [comment, setComment] = useState(myReview?.comment ?? "")
+  const hasOptional = Boolean(myReview && (myReview.value_score !== null || myReview.revisit_intent !== null || myReview.comment))
+  const otherIds = new Set(tags.other.map((t) => t.id))
+  const [moreOpen, setMoreOpen] = useState(hasOptional || selected.some((id) => otherIds.has(id)))
+
+  // 시트를 연 시각을 서버에 기록한다 (체류 시간)
+  useEffect(() => {
+    startTokenTransition(async () => setToken((await startReview(restaurant.id)) ?? ""))
+  }, [restaurant.id])
+
+  const need = score === null ? null : requiredReasonPolarity(score)
+  const reasonTags = need ? tags.reasons[need] : []
+  const reasonIds = new Set(reasonTags.map((t) => t.id))
+  const allTags = [...tags.taste, ...tags.other]
+  const selectedTags = allTags.filter((t) => selected.includes(t.id))
+  const reasonOk = score !== null && hasRequiredReason(score, selectedTags)
+  const full = selected.length >= MAX_TAGS
+
+  function toggle(id: number) {
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX_TAGS ? cur : [...cur, id]))
+  }
+
+  const chip = (t: Tag) => (
+    <TagChip key={t.id} tag={t} checked={selected.includes(t.id)} disabled={full && !selected.includes(t.id)} onToggle={toggle} />
+  )
+
+  return (
+    <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+      <input type="hidden" name="restaurantId" value={restaurant.id} />
+      <input type="hidden" name="dwellToken" value={token} />
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-4">
+        <DialogTitle className="pr-8 text-lg font-bold">{restaurant.name}</DialogTitle>
+        <DialogDescription className="mt-1 text-sm">맛만 생각해서 골라 주세요. 서비스·분위기는 아래 태그로 따로 남깁니다.</DialogDescription>
+
+        <fieldset className="mt-5">
+          <legend className="text-[15px] font-semibold">맛 점수</legend>
+          <div className="mt-2 grid grid-cols-6 gap-1.5">
+            {[0, 1, 2, 3, 4, 5].map((s) => (
+              <label key={s} className="relative">
+                <input
+                  type="radio"
+                  name="tasteScore"
+                  value={s}
+                  required
+                  checked={score === s}
+                  onChange={() => setScore(s)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={cn(
+                    "flex h-14 cursor-pointer items-center justify-center rounded-lg border text-xl font-bold tabular-nums transition-colors select-none",
+                    "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
+                    "peer-checked:border-score peer-checked:bg-score peer-checked:text-score-foreground peer-checked:keycap",
+                  )}
+                >
+                  {s}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p aria-live="polite" className="mt-2 min-h-6 text-sm text-muted-foreground">
+            {score === null ? "숫자를 누르면 그 점수의 뜻이 나옵니다." : `${score}점: ${scoreLabel(score)}`}
+          </p>
+        </fieldset>
+
+        {need ? (
+          <fieldset className={cn("mt-3 rounded-xl border p-4", !reasonOk && "border-foreground/40")}>
+            <legend className="px-1 text-[15px] font-semibold">{score}점을 준 이유 (하나 이상)</legend>
+            <p className="text-sm text-muted-foreground">
+              {need === "negative" ? "어디가 아쉬웠는지 골라 주세요." : "무엇이 뛰어났는지 골라 주세요."} 고르면 저장할 수 있습니다.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">{reasonTags.map(chip)}</div>
+          </fieldset>
+        ) : null}
+
+        <fieldset className="mt-5">
+          <legend className="text-[15px] font-semibold">
+            맛 태그 <span className="font-normal text-muted-foreground">(최대 {MAX_TAGS}개, {selected.length}개 고름)</span>
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-2">{tags.taste.filter((t) => !reasonIds.has(t.id)).map(chip)}</div>
+        </fieldset>
+
+        <Collapsible open={moreOpen} onOpenChange={setMoreOpen} className="mt-5 border-t pt-2">
+          <CollapsibleTrigger className="flex h-11 w-full items-center justify-between rounded-md text-[15px] font-semibold hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            더 남기기 (선택)
+            <ChevronDownIcon aria-hidden className={cn("size-5 transition-transform motion-reduce:transition-none", moreOpen && "rotate-180")} />
+          </CollapsibleTrigger>
+          {/* 접혀 있어도 입력값이 저장되게 늘 그려 두고 숨기기만 한다 */}
+          <CollapsibleContent forceMount className="space-y-5 pt-2 pb-1 data-closed:hidden">
+            <fieldset>
+              <legend className="text-sm font-medium">
+                맛 말고 <span className="font-normal text-muted-foreground">(점수에 안 들어갑니다)</span>
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-2">{tags.other.map(chip)}</div>
+            </fieldset>
+
+            <OptionalRadios
+              name="valueScore"
+              legend="가격 대비 (0~5)"
+              options={[0, 1, 2, 3, 4, 5].map((v) => ({ value: String(v), label: String(v) }))}
+              defaultValue={myReview?.value_score === null || myReview?.value_score === undefined ? "" : String(myReview.value_score)}
+            />
+
+            <OptionalRadios
+              name="revisitIntent"
+              legend="다시 갈 생각이 있나요?"
+              options={[
+                { value: "yes", label: "예" },
+                { value: "no", label: "아니오" },
+              ]}
+              defaultValue={myReview?.revisit_intent === true ? "yes" : myReview?.revisit_intent === false ? "no" : ""}
+            />
+
+            <div>
+              <label htmlFor="comment" className="text-sm font-medium">
+                한 줄 코멘트
+              </label>
+              <Textarea
+                id="comment"
+                name="comment"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                maxLength={COMMENT_MAX}
+                rows={2}
+                placeholder="예: 만두피가 얇고 속 간이 정확하다"
+                className="mt-2 text-base"
+              />
+              <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
+                {comment.length}/{COMMENT_MAX}
+              </p>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+
+      <div className="border-t bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {state && !state.ok ? (
+          <p role="alert" className="mb-2 text-sm font-medium text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+        <Button type="submit" size="cta" className="w-full" disabled={saving || score === null || !reasonOk}>
+          {saving ? "저장하는 중…" : myReview ? "평가 고치기" : "평가 저장하기"}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function TagChip({
+  tag,
+  checked,
+  disabled,
+  onToggle,
+}: {
+  tag: Tag
+  checked: boolean
+  disabled: boolean
+  onToggle: (id: number) => void
+}) {
+  return (
+    <label className={cn("relative", disabled && "opacity-50")}>
+      <input
+        type="checkbox"
+        name="tagIds"
+        value={tag.id}
+        checked={checked}
+        disabled={disabled}
+        onChange={() => onToggle(tag.id)}
+        className="peer sr-only"
+      />
+      <span
+        className={cn(
+          "inline-flex h-11 items-center rounded-full border px-4 text-[15px] transition-colors select-none",
+          disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted active:translate-y-px",
+          "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
+          "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
+        )}
+      >
+        {tag.label}
+      </span>
+    </label>
+  )
+}
+
+function OptionalRadios({
+  name,
+  legend,
+  options,
+  defaultValue,
+}: {
+  name: string
+  legend: string
+  options: { value: string; label: string }[]
+  defaultValue: string
+}) {
+  const [value, setValue] = useState(defaultValue)
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {[...options, { value: "", label: "안 고름" }].map((o) => (
+          <label key={o.value} className="relative">
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={value === o.value}
+              onChange={() => setValue(o.value)}
+              className="peer sr-only"
+            />
+            <span
+              className={cn(
+                "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-[15px] tabular-nums transition-colors select-none",
+                "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
+                "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
+              )}
+            >
+              {o.label}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}

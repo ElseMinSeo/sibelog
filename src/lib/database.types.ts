@@ -1,0 +1,409 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "categories": {
+                  Row: {
+                    "created_at": string,"id": number,"name": string,"parent_id": number | null,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"name": string,"parent_id"?: number | null,"sort_order"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"name"?: string,"parent_id"?: number | null,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reports": {
+                  Row: {
+                    "created_at": string,"id": number,"reason": string,"reporter_id": string | null,"status": string,"target_id": string,"target_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"reason": string,"reporter_id"?: string | null,"status"?: string,"target_id": string,"target_type": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"reason"?: string,"reporter_id"?: string | null,"status"?: string,"target_id"?: string,"target_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurant_scores": {
+                  Row: {
+                    "bayesian_score": number | null,"dist_0": number,"dist_1": number,"dist_2": number,"dist_3": number,"dist_4": number,"dist_5": number,"raw_mean": number | null,"restaurant_id": number,"review_count": number,"revisit_rate": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bayesian_score"?: number | null,"dist_0"?: number,"dist_1"?: number,"dist_2"?: number,"dist_3"?: number,"dist_4"?: number,"dist_5"?: number,"raw_mean"?: number | null,"restaurant_id": number,"review_count"?: number,"revisit_rate"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "bayesian_score"?: number | null,"dist_0"?: number,"dist_1"?: number,"dist_2"?: number,"dist_3"?: number,"dist_4"?: number,"dist_5"?: number,"raw_mean"?: number | null,"restaurant_id"?: number,"review_count"?: number,"revisit_rate"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_scores_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: true
+      referencedRelation: "restaurant_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurant_scores_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: true
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurants": {
+                  Row: {
+                    "address": string,"branch_of": string | null,"business_status": string,"category_id": number,"created_at": string,"created_by": string | null,"district": string,"id": number,"is_hidden": boolean,"lat": number | null,"license_no": string | null,"lng": number | null,"merged_into": number | null,"name": string,"price_band": number | null,"region": string,"slug": string,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"branch_of"?: string | null,"business_status"?: string,"category_id": number,"created_at"?: string,"created_by"?: string | null,"district": string,"id"?: never,"is_hidden"?: boolean,"lat"?: number | null,"license_no"?: string | null,"lng"?: number | null,"merged_into"?: number | null,"name": string,"price_band"?: number | null,"region": string,"slug"?: string,"source"?: string
+                  }
+                  Update: {
+                    "address"?: string,"branch_of"?: string | null,"business_status"?: string,"category_id"?: number,"created_at"?: string,"created_by"?: string | null,"district"?: string,"id"?: never,"is_hidden"?: boolean,"lat"?: number | null,"license_no"?: string | null,"lng"?: number | null,"merged_into"?: number | null,"name"?: string,"price_band"?: number | null,"region"?: string,"slug"?: string,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurants_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "restaurant_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_tags": {
+                  Row: {
+                    "review_id": number,"tag_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "review_id": number,"tag_id": number
+                  }
+                  Update: {
+                    "review_id"?: number,"tag_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_tags_review_id_fkey"
+      columns: ["review_id"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reviews": {
+                  Row: {
+                    "comment": string | null,"created_at": string,"dwell_ms": number,"id": number,"is_hidden": boolean,"is_valid": boolean,"restaurant_id": number,"revisit_intent": boolean | null,"taste_score": number,"updated_at": string,"user_id": string,"value_score": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment"?: string | null,"created_at"?: string,"dwell_ms": number,"id"?: never,"is_hidden"?: boolean,"is_valid": boolean,"restaurant_id": number,"revisit_intent"?: boolean | null,"taste_score": number,"updated_at"?: string,"user_id": string,"value_score"?: number | null
+                  }
+                  Update: {
+                    "comment"?: string | null,"created_at"?: string,"dwell_ms"?: number,"id"?: never,"is_hidden"?: boolean,"is_valid"?: boolean,"restaurant_id"?: number,"revisit_intent"?: boolean | null,"taste_score"?: number,"updated_at"?: string,"user_id"?: string,"value_score"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurant_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"score_priors": {
+                  Row: {
+                    "category_id": number | null,"mean": number,"review_count": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: number | null,"mean": number,"review_count": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: number | null,"mean"?: number,"review_count"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "score_priors_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: true
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tags": {
+                  Row: {
+                    "axis": string,"category_id": number | null,"id": number,"is_reason": boolean,"label": string,"polarity": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "axis": string,"category_id"?: number | null,"id"?: never,"is_reason"?: boolean,"label": string,"polarity": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "axis"?: string,"category_id"?: number | null,"id"?: never,"is_reason"?: boolean,"label"?: string,"polarity"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tags_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"users": {
+                  Row: {
+                    "created_at": string,"id": string,"login_provider": string | null,"nickname": string,"tier": number,"valid_review_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"login_provider"?: string | null,"nickname": string,"tier"?: number,"valid_review_count"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"login_provider"?: string | null,"nickname"?: string,"tier"?: number,"valid_review_count"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            "restaurant_list": {
+                  Row: {
+                    "address": string,"bayesian_score": number | null,"business_status": string,"category_id": number,"category_name": string,"created_at": string,"district": string,"id": number,"name": string,"price_band": number | null,"region": string,"review_count": number | null,"slug": string,"source": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurants_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Functions: {
+            "am_i_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"duplicate_candidates":
+{ Args: { "p_district": string,"p_limit"?: number,"p_name": string }; Returns: {
+              "address": string,"id": number,"name": string,"slug": string
+            }[]
+                           },
+"import_public_restaurants":
+{ Args: { "p_rows": Json }; Returns: Json
+                           },
+"merge_restaurants":
+{ Args: { "p_bayes_c": number,"p_source": number,"p_target": number }; Returns: undefined
+                           },
+"recompute_restaurant_score":
+{ Args: { "p_bayes_c": number,"p_restaurant_id": number }; Returns: undefined
+                           },
+"refresh_score_priors":
+{ Args: { "p_bayes_c": number }; Returns: number
+                           },
+"restaurant_tag_counts":
+{ Args: { "p_restaurant_id": number }; Returns: {
+              "axis": string,"count": number,"label": string,"polarity": string,"tag_id": number
+            }[]
+                           },
+"save_review":
+{ Args: { "p_bayes_c": number,"p_comment": string,"p_dwell_ms": number,"p_is_valid": boolean,"p_restaurant_id": number,"p_revisit_intent": boolean,"p_tag_ids": (number)[],"p_taste_score": number,"p_user_id": string,"p_value_score": number }; Returns: number
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            
+          }
+        }
+} as const

@@ -1,0 +1,50 @@
+"use client"
+
+import Script from "next/script"
+import { useRef, useState } from "react"
+
+// 카카오맵 JavaScript API 중 여기서 쓰는 것만
+type LatLng = object
+type KakaoMaps = {
+  load: (cb: () => void) => void
+  LatLng: new (lat: number, lng: number) => LatLng
+  Map: new (el: HTMLElement, opts: { center: LatLng; level: number }) => object
+  Marker: new (opts: { position: LatLng; map: object }) => object
+}
+declare global {
+  interface Window {
+    kakao?: { maps: KakaoMaps }
+  }
+}
+
+/** 가게 위치 지도 (SPEC §7-1). 키나 좌표가 없으면 부르는 쪽에서 그리지 않는다. 불러오지 못하면 조용히 숨는다. */
+export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat: number; lng: number; name: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(false)
+
+  function draw() {
+    const maps = window.kakao?.maps
+    if (!maps) return setFailed(true)
+    maps.load(() => {
+      const el = box.current
+      if (!el) return
+      el.replaceChildren() // 다시 그릴 때 겹치지 않게
+      const position = new maps.LatLng(lat, lng)
+      const map = new maps.Map(el, { center: position, level: 3 })
+      new maps.Marker({ position, map })
+    })
+  }
+
+  if (failed) return null
+  return (
+    <>
+      <Script
+        src={`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(appKey)}&autoload=false`}
+        strategy="afterInteractive"
+        onReady={draw}
+        onError={() => setFailed(true)}
+      />
+      <div ref={box} role="img" aria-label={`${name} 위치 지도`} className="h-44 w-full overflow-hidden rounded-xl bg-muted" />
+    </>
+  )
+}

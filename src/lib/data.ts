@@ -1,0 +1,156 @@
+import "server-only"
+import { cache } from "react"
+import { createClient } from "@/lib/supabase/server"
+import type { Tag, TagCount } from "@/lib/rating/tags"
+
+// 화면에서 읽는 데이터. 모두 사용자 권한(RLS)으로 읽는다. 쓰기는 각 actions.ts에서.
+
+export type Category = { id: number; name: string; parent_id: number | null; sort_order: number }
+
+export const getCategories = cache(async (): Promise<Category[]> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from("categories").select("id, name, parent_id, sort_order").order("sort_order")
+  if (error) throw error
+  return data
+})
+
+export const getTags = cache(async (): Promise<Tag[]> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id, label, axis, polarity, is_reason, category_id, sort_order")
+    .order("sort_order")
+  if (error) throw error
+  return data
+})
+
+export const getRestaurant = cache(async (id: number) => {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurants")
+    .select(
+      "id, slug, name, address, district, region, lat, lng, business_status, source, price_band, branch_of, merged_into, category_id, categories(id, name, parent_id), restaurant_scores(review_count, raw_mean, bayesian_score, dist_0, dist_1, dist_2, dist_3, dist_4, dist_5, revisit_rate)",
+    )
+    .eq("id", id)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const s = data.restaurant_scores
+  return {
+    ...data,
+    score: {
+      reviewCount: s?.review_count ?? 0,
+      bayesian: s?.bayesian_score ?? null,
+      dist: s ? [s.dist_0, s.dist_1, s.dist_2, s.dist_3, s.dist_4, s.dist_5] : [0, 0, 0, 0, 0, 0],
+      revisitRate: s?.revisit_rate ?? null,
+    },
+  }
+})
+
+export type RestaurantDetail = NonNullable<Awaited<ReturnType<typeof getRestaurant>>>
+
+export async function getSlugById(id: number) {
+  const supabase = await createClient()
+  const { data } = await supabase.from("restaurants").select("slug").eq("id", id).maybeSingle()
+  return data?.slug ?? null
+}
+
+const REVIEW_LIST_LIMIT = 50 // shortcut: 최근 50개만. 평가가 많아지면 "더 보기"를 붙인다.
+
+export async function getReviews(restaurantId: number) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("id, user_id, taste_score, comment, revisit_intent, created_at, updated_at, users(nickname), review_tags(tag_id)")
+    .eq("restaurant_id", restaurantId)
+    .eq("is_hidden", false)
+    .order("updated_at", { ascending: false })
+    .limit(REVIEW_LIST_LIMIT)
+  if (error) throw error
+  return data
+}
+
+export async function getTagCounts(restaurantId: number): Promise<TagCount[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("restaurant_tag_counts", { p_restaurant_id: restaurantId })
+  if (error) throw error
+  return data
+}
+
+export async function getMyReview(userId: string, restaurantId: number) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("id, taste_score, value_score, revisit_intent, comment, is_hidden, review_tags(tag_id)")
+    .eq("user_id", userId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle()
+  if (error) throw error
+  return data
+}
+
+const LIST_COLUMNS = "id, slug, name, region, district, category_name, price_band, review_count, bayesian_score, business_status"
+
+/**
+ * 검색: 낱말마다 이름·주소·분류 중 하나에 들어 있어야 한다. 폐업한 가게도 찾되(지난 평가를 보려는 사람) 뒤로 보낸다.
+ * shortcut: LIKE 검색이라 가게가 수십만 곳이 되면 느려진다. 그때 전문 검색 인덱스를 붙인다.
+ */
+export async function searchRestaurants(query: string) {
+  // PostgREST 필터 문법에 쓰이는 글자(쉼표, 괄호, 별표 등)와 LIKE 와일드카드는 뺀다
+  const words = query
+    .replace(/[%_,()*\\:."'`]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 4)
+  if (words.length === 0) return []
+
+  const categories = await getCategories()
+  const supabase = await createClient()
+  let q = supabase.from("restaurant_list").select(LIST_COLUMNS)
+  for (const w of words) {
+    const catIds = categories.filter((c) => c.name.includes(w)).map((c) => c.id)
+    const childIds = categories.filter((c) => c.parent_id !== null && catIds.includes(c.parent_id)).map((c) => c.id)
+    const ids = [...catIds, ...childIds]
+    const ors = [`name.ilike.%${w}%`, `address.ilike.%${w}%`]
+    if (ids.length) ors.push(`category_id.in.(${ids.join(",")})`)
+    q = q.or(ors.join(","))
+  }
+  const { data, error } = await q
+    .order("business_status", { ascending: false }) // 'open' > 'closed'
+    .order("bayesian_score", { ascending: false, nullsFirst: false })
+    .order("review_count", { ascending: false })
+    .limit(50)
+  if (error) throw error
+  return data
+}
+
+/** 홈: 점수 순 (돈은 순서에 닿지 않는다, SPEC §12). */
+export async function topRestaurants(limit = 10) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurant_list")
+    .select(LIST_COLUMNS)
+    .gt("review_count", 0)
+    .eq("business_status", "open")
+    .order("bayesian_score", { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data
+}
+
+/** 홈: 아직 평가가 없는 가게 (첫 평가자를 부르기, SPEC §11). 사람이 직접 등록한 가게가 먼저. */
+export async function unratedRestaurants(limit = 6) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("restaurant_list")
+    .select(LIST_COLUMNS)
+    .eq("review_count", 0)
+    .eq("business_status", "open")
+    .order("source", { ascending: false }) // 'user' > 'public_data'
+    .order("created_at", { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data
+}
+
+export type RestaurantListItem = Awaited<ReturnType<typeof topRestaurants>>[number]
