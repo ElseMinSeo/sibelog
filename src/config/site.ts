@@ -9,4 +9,4 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? ""
 export const KAKAO_MAP_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? ""
 
 /** 공공데이터로 들어온 가게의 출처 표시 (공공누리 출처 표시, SPEC §7-1). */
-export const PUBLIC_DATA_CREDIT = "가게 정보: 공공데이터포털 「전국일반음식점표준데이터」(행정안전부·식약처)"
+export const PUBLIC_DATA_CREDIT = "가게 정보: 서울 열린데이터광장 「서울시 일반음식점 인허가 정보」"

@@ -32,7 +32,7 @@ test("공공데이터 가게: 지도에 핀이 꽂히고, 카카오맵 링크와
   const link = page.getByRole("link", { name: "카카오맵에서 보기" })
   await expect(link).toHaveAttribute("href", `https://map.kakao.com/link/map/${encodeURIComponent(`시청식당${t}`)},37.5663196,126.9779402`)
   await expect(link).toHaveAttribute("target", "_blank")
-  await expect(page.getByText("「전국일반음식점표준데이터」")).toBeVisible()
+  await expect(page.getByText("「서울시 일반음식점 인허가 정보」")).toBeVisible()
   // 가격대가 없는 공공데이터 가게도 깨지지 않는다
   await expect(page.getByText("찌개·백반 · 중구 태평로1가")).toBeVisible()
 })
@@ -47,7 +47,7 @@ test("좌표가 없는 가게는 지도 없이 주소로 카카오맵을 찾는�
     `https://map.kakao.com/link/search/${encodeURIComponent(`서울 마포구 망원동 3 ${E2E_MARK}`)}`,
   )
   await expect(page.getByRole("img", { name: /위치 지도/ })).toHaveCount(0)
-  await expect(page.getByText("「전국일반음식점표준데이터」")).toHaveCount(0)
+  await expect(page.getByText("「서울시 일반음식점 인허가 정보」")).toHaveCount(0)
 })
 
 test("폐업한 가게: 지난 평가는 보이고 새 평가는 받지 않는다. 검색에는 폐업 표시", async ({ page, context }) => {
