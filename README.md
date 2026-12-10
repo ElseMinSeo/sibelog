@@ -131,6 +131,8 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    DB 비밀번호는 따로 적어 둔다 (데모에는 안 쓰지만 나중에 필요하다).
 2. **표 만들기.** 대시보드 SQL Editor → New query → [`supabase/demo-setup.sql`](supabase/demo-setup.sql) 내용을 전부 붙여 넣고 Run.
    새 프로젝트에 한 번만. 표·함수·권한·분류·태그가 생긴다.
+   2026-12-10 전에 이 파일을 돌린 프로젝트는 [`supabase/migrations/20261210000001_explicit_grants.sql`](supabase/migrations/20261210000001_explicit_grants.sql)만
+   한 번 더 돌린다. 안 돌리면 첫 화면과 검색이 `permission denied for table ...`로 500 오류가 난다.
 3. **체험 로그인 켜기.** Authentication → Sign In / Providers → "Allow anonymous sign-ins"를 켜고 저장.
 4. **주소 등록.** Authentication → URL Configuration: Site URL `https://sibelog.vercel.app`,
    Redirect URLs에 `https://sibelog.vercel.app/**`.
@@ -150,12 +152,15 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 7. **다시 배포.** Deployments → 맨 위 배포 → ⋯ → Redeploy. 환경 변수는 다시 배포해야 들어간다.
 8. `https://sibelog.vercel.app` → 로그인 → "체험 계정으로 로그인".
 
-- 환경 변수가 없으면 모든 화면이 500 오류다 (로그인 확인이 Supabase 주소부터 찾는다).
+- 환경 변수가 없거나 주소 모양이 틀리면 모든 화면이 500 오류다 (로그인 확인이 Supabase 주소부터 찾는다).
+  Vercel → Logs의 빨간 줄에 `Invalid supabaseUrl`이 보이면 주소 값에 `<` `>` 같은 예시 글자가 남은 것이다.
+- 새로 만든 Supabase 프로젝트는 새 표에 읽기 권한을 자동으로 주지 않는다. 그래서 권한을 마이그레이션에 직접 적는다
+  (`20261210000001_explicit_grants.sql`). 새 표를 만들 때도 grant를 직접 적는다.
 - 서버는 서울(`icn1`)에서 돈다 (`vercel.json`). Supabase도 서울이어야 빠르다.
 - 체험 계정은 그 브라우저에만 남는다. 누구나 만들 수 있으니 정식으로 열기 전에 `DEMO_LOGIN`을 지우고
   Supabase에서 익명 로그인을 끈다. 남은 체험 계정은 Authentication → Users에서 "Anonymous"로 보인다.
 - 이 SQL 파일로 만든 프로젝트에 나중에 `supabase db push`를 쓰려면 먼저
-  `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005`.
+  `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005 20261210000001`.
 
 ## 운영에 올리기 (사용자 확인 후에만)
 

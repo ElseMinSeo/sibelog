@@ -1,7 +1,7 @@
 # 진행 상황
 
 2026-12-06 기준. Phase 1 (SPEC §13) 코드와 SPEC §7-1(지도·공공데이터 가게), 밤·낮 테마를 만들었고 로컬에서 테스트를 통과했다.
-코드는 GitHub `ElseMinSeo/sibelog`(main)에 있고 Vercel에 연결되어 있다. 데모용 Supabase는 아직 없다 (README "데모 올리기").
+코드는 GitHub `ElseMinSeo/sibelog`(main)에 있고 Vercel에 연결되어 있다. 데모가 https://sibelog.vercel.app 에서 돈다 (Supabase 프로젝트 `sibelog`, 시드니 리전, 체험 로그인 켜짐, 가게 데이터는 아직 없음). 만든 방법은 README "데모 올리기".
 
 ## 된 것
 
