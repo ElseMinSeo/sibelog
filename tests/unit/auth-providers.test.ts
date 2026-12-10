@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { enabledProviders, isLoginProvider, LOGIN_PROVIDERS } from "@/lib/auth-providers"
+import { demoLoginEnabled, enabledProviders, isLoginProvider, LOGIN_PROVIDERS } from "@/lib/auth-providers"
 
 describe("로그인 방법", () => {
   it("카카오, 구글, 애플 순서로 보여 준다", () => {
@@ -24,5 +24,14 @@ describe("로그인 방법", () => {
     expect(isLoginProvider("google")).toBe(true)
     expect(isLoginProvider("github")).toBe(false)
     expect(isLoginProvider(null)).toBe(false)
+  })
+})
+
+describe("데모 체험 로그인", () => {
+  it("DEMO_LOGIN=1 일 때만 켜진다", () => {
+    expect(demoLoginEnabled({ DEMO_LOGIN: "1" })).toBe(true)
+    expect(demoLoginEnabled({})).toBe(false)
+    expect(demoLoginEnabled({ DEMO_LOGIN: "true" })).toBe(false)
+    expect(demoLoginEnabled({ DEMO_LOGIN: "0" })).toBe(false)
   })
 })

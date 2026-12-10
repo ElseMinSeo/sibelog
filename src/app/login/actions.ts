@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { isLoginProvider } from "@/lib/auth-providers"
+import { demoLoginEnabled, isLoginProvider } from "@/lib/auth-providers"
 import { createClient } from "@/lib/supabase/server"
 import { safeNextPath } from "@/lib/url"
 
@@ -22,6 +22,19 @@ export async function signIn(fd: FormData) {
     redirect(`/login?error=start&next=${encodeURIComponent(next)}`)
   }
   redirect(data.url)
+}
+
+/** 데모 전용 체험 로그인. 이 브라우저에만 남는 익명 계정을 만든다. */
+export async function signInDemo(fd: FormData) {
+  const next = safeNextPath(String(fd.get("next") ?? "/"))
+  if (!demoLoginEnabled()) redirect(`/login?error=start&next=${encodeURIComponent(next)}`)
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInAnonymously()
+  if (error) {
+    console.error("signInDemo", error)
+    redirect(`/login?error=demo&next=${encodeURIComponent(next)}`)
+  }
+  redirect(next)
 }
 
 export async function signOut() {

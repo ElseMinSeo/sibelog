@@ -122,6 +122,41 @@ http://localhost:3000 을 연다. 처음에는 가게가 하나도 없다. 아�
 - 좌표(EPSG:5174)는 위도·경도(WGS84)로 바꿔 저장한다. 좌표가 없는 가게는 지도 대신 주소로 카카오맵을 연다.
 - 공공데이터 가게 화면 아래에 출처를 적는다 (공공누리 출처 표시).
 
+## 데모 올리기 (Vercel + Supabase, 체험 로그인)
+
+정식 오픈 전, 화면을 웹에서 만져 보는 용도. 로그인 회사 키 없이 "체험 계정으로 로그인" 버튼 하나로 들어간다.
+Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 올리면 자동으로 다시 배포된다.
+
+1. **Supabase 프로젝트 만들기.** supabase.com → New project. Region은 Northeast Asia (Seoul).
+   DB 비밀번호는 따로 적어 둔다 (데모에는 안 쓰지만 나중에 필요하다).
+2. **표 만들기.** 대시보드 SQL Editor → New query → [`supabase/demo-setup.sql`](supabase/demo-setup.sql) 내용을 전부 붙여 넣고 Run.
+   새 프로젝트에 한 번만. 표·함수·권한·분류·태그가 생긴다.
+3. **체험 로그인 켜기.** Authentication → Sign In / Providers → "Allow anonymous sign-ins"를 켜고 저장.
+4. **주소 등록.** Authentication → URL Configuration: Site URL `https://sibelog.vercel.app`,
+   Redirect URLs에 `https://sibelog.vercel.app/**`.
+5. **키 복사.** Project Settings → API Keys: publishable 키(`sb_publishable_…`)와 secret 키(`sb_secret_…`).
+   프로젝트 주소(`https://<ref>.supabase.co`)는 대시보드 위쪽 Connect 또는 Settings → Data API에 있다.
+6. **Vercel 환경 변수.** Vercel → sibelog 프로젝트 → Settings → Environment Variables:
+
+   | 이름 | 값 |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `SUPABASE_SECRET_KEY` | `sb_secret_…` (Sensitive로. 절대 `NEXT_PUBLIC_`을 붙이지 않는다) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://sibelog.vercel.app` |
+   | `DEMO_LOGIN` | `1` |
+   | `CRON_SECRET` | (선택) 아무 긴 무작위 글자. 없으면 밤 계산만 안 돈다 |
+
+7. **다시 배포.** Deployments → 맨 위 배포 → ⋯ → Redeploy. 환경 변수는 다시 배포해야 들어간다.
+8. `https://sibelog.vercel.app` → 로그인 → "체험 계정으로 로그인".
+
+- 환경 변수가 없으면 모든 화면이 500 오류다 (로그인 확인이 Supabase 주소부터 찾는다).
+- 서버는 서울(`icn1`)에서 돈다 (`vercel.json`). Supabase도 서울이어야 빠르다.
+- 체험 계정은 그 브라우저에만 남는다. 누구나 만들 수 있으니 정식으로 열기 전에 `DEMO_LOGIN`을 지우고
+  Supabase에서 익명 로그인을 끈다. 남은 체험 계정은 Authentication → Users에서 "Anonymous"로 보인다.
+- 이 SQL 파일로 만든 프로젝트에 나중에 `supabase db push`를 쓰려면 먼저
+  `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005`.
+
 ## 운영에 올리기 (사용자 확인 후에만)
 
 아래는 아직 하지 않았다. 운영 DB와 배포는 확인을 받은 뒤 진행한다.

@@ -26,7 +26,8 @@ export default defineConfig({
     url: "http://localhost:3000",
     reuseExistingServer: true,
     // 지도 시험용 가짜 키. 카카오 지도 스크립트는 테스트가 가로채서 진짜 카카오로 나가지 않는다 (public-data.spec.ts)
-    env: { NEXT_PUBLIC_KAKAO_MAP_KEY: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY || "e2e-map-key" },
+    // DEMO_LOGIN: 데모용 체험 로그인 버튼 (auth.spec.ts)
+    env: { NEXT_PUBLIC_KAKAO_MAP_KEY: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY || "e2e-map-key", DEMO_LOGIN: "1" },
     timeout: 120_000,
   },
 })
