@@ -1,0 +1,523 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T23:49:51.267Z",
+  "title": "Design System: 시베로그",
+  "extensions": {
+    "colorMeta": {
+      "night-background": {
+        "role": "neutral",
+        "displayName": "밤하늘 남흑",
+        "canonical": "oklch(18.2% 0.018 264.0)",
+        "tonalRamp": [
+          "#090B10",
+          "#21252D",
+          "#3D424C",
+          "#5C616C",
+          "#7D828D",
+          "#A0A5B0",
+          "#C5C9D1",
+          "#EDEEF1"
+        ]
+      },
+      "night-foreground": {
+        "role": "neutral",
+        "displayName": "가로등 받은 흰색",
+        "canonical": "oklch(93.2% 0.017 84.6)",
+        "tonalRamp": [
+          "#0D0B07",
+          "#29251C",
+          "#464138",
+          "#666156",
+          "#878277",
+          "#AAA49A",
+          "#CCC9C1",
+          "#F0EEEB"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "한 단계 위 면",
+        "canonical": "oklch(22.2% 0.021 264.0)",
+        "tonalRamp": [
+          "#080B11",
+          "#20252F",
+          "#3C424E",
+          "#5B616E",
+          "#7C828F",
+          "#9FA5B2",
+          "#C4C9D2",
+          "#EDEEF2"
+        ]
+      },
+      "night-accent": {
+        "role": "neutral",
+        "displayName": "눌린 면",
+        "canonical": "oklch(26.0% 0.026 265.4)",
+        "tonalRamp": [
+          "#080B12",
+          "#1F2531",
+          "#3B4250",
+          "#5A6171",
+          "#7B8293",
+          "#9DA5B5",
+          "#C4C9D5",
+          "#ECEEF3"
+        ]
+      },
+      "night-muted-foreground": {
+        "role": "neutral",
+        "displayName": "보조 글자",
+        "canonical": "oklch(71.5% 0.020 265.9)",
+        "tonalRamp": [
+          "#090B10",
+          "#21252E",
+          "#3D424D",
+          "#5C616D",
+          "#7D828F",
+          "#9FA5B2",
+          "#C5C9D2",
+          "#EDEEF2"
+        ]
+      },
+      "night-border": {
+        "role": "neutral",
+        "displayName": "선",
+        "canonical": "oklch(30.9% 0.033 265.0)",
+        "tonalRamp": [
+          "#070B14",
+          "#1E2534",
+          "#394254",
+          "#586174",
+          "#798297",
+          "#9BA5BA",
+          "#C2C9D8",
+          "#ECEEF4"
+        ]
+      },
+      "night-input": {
+        "role": "neutral",
+        "displayName": "입력 테두리",
+        "canonical": "oklch(59.6% 0.032 266.2)",
+        "tonalRamp": [
+          "#070B14",
+          "#1E2534",
+          "#3A4254",
+          "#596174",
+          "#798296",
+          "#9CA5B9",
+          "#C3C9D8",
+          "#ECEEF4"
+        ]
+      },
+      "night-score": {
+        "role": "primary",
+        "displayName": "행선지 LED 호박",
+        "canonical": "oklch(80.4% 0.137 73.1)",
+        "tonalRamp": [
+          "#130900",
+          "#352000",
+          "#5B3A04",
+          "#83570B",
+          "#AE7514",
+          "#D79737",
+          "#EDC087",
+          "#FCECD8"
+        ]
+      },
+      "night-score-foreground": {
+        "role": "neutral",
+        "displayName": "점수 위 글자",
+        "canonical": "oklch(18.2% 0.018 264.0)",
+        "tonalRamp": [
+          "#090B10",
+          "#21252D",
+          "#3D424C",
+          "#5C616C",
+          "#7D828D",
+          "#A0A5B0",
+          "#C5C9D1",
+          "#EDEEF1"
+        ]
+      },
+      "night-destructive": {
+        "role": "error",
+        "displayName": "오류 빨강",
+        "canonical": "oklch(76.0% 0.143 29.1)",
+        "tonalRamp": [
+          "#1F0000",
+          "#4C0302",
+          "#7D0F0A",
+          "#A3382D",
+          "#CA5B4E",
+          "#EF8171",
+          "#FEB3A8",
+          "#FEE9E5"
+        ]
+      },
+      "day-background": {
+        "role": "neutral",
+        "displayName": "크림 종이",
+        "canonical": "oklch(94.7% 0.012 84.6)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27251F",
+          "#45423B",
+          "#64615A",
+          "#85827B",
+          "#A8A59D",
+          "#CBC9C4",
+          "#EFEEEC"
+        ]
+      },
+      "day-foreground": {
+        "role": "neutral",
+        "displayName": "먹색",
+        "canonical": "oklch(20.5% 0.026 263.8)",
+        "tonalRamp": [
+          "#080B12",
+          "#1F2531",
+          "#3B4250",
+          "#5A6170",
+          "#7A8392",
+          "#9DA5B5",
+          "#C3C9D5",
+          "#ECEEF2"
+        ]
+      },
+      "day-card": {
+        "role": "neutral",
+        "displayName": "한 단계 위 면 (낮)",
+        "canonical": "oklch(92.0% 0.014 84.6)",
+        "tonalRamp": [
+          "#0D0B07",
+          "#28251E",
+          "#464239",
+          "#656158",
+          "#868279",
+          "#A9A49B",
+          "#CCC9C2",
+          "#EFEEEC"
+        ]
+      },
+      "day-accent": {
+        "role": "neutral",
+        "displayName": "눌린 면 (낮)",
+        "canonical": "oklch(89.3% 0.019 86.2)",
+        "tonalRamp": [
+          "#0D0B06",
+          "#29251B",
+          "#464137",
+          "#666155",
+          "#878276",
+          "#AAA499",
+          "#CDC9C0",
+          "#F0EEEB"
+        ]
+      },
+      "day-muted-foreground": {
+        "role": "neutral",
+        "displayName": "보조 글자 (낮)",
+        "canonical": "oklch(47.6% 0.022 86.2)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#29241A",
+          "#474135",
+          "#676154",
+          "#888274",
+          "#ABA497",
+          "#CDC9BF",
+          "#F0EEEB"
+        ]
+      },
+      "day-border": {
+        "role": "neutral",
+        "displayName": "선 (낮)",
+        "canonical": "oklch(85.6% 0.025 85.8)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#2A2418",
+          "#484133",
+          "#686052",
+          "#898272",
+          "#ACA495",
+          "#CEC9BD",
+          "#F0EEEA"
+        ]
+      },
+      "day-input": {
+        "role": "neutral",
+        "displayName": "입력 테두리 (낮)",
+        "canonical": "oklch(60.2% 0.031 86.7)",
+        "tonalRamp": [
+          "#0F0B03",
+          "#2B2414",
+          "#49412F",
+          "#69604D",
+          "#8A816D",
+          "#ADA490",
+          "#CFC9BA",
+          "#F0EEE9"
+        ]
+      },
+      "day-score": {
+        "role": "primary",
+        "displayName": "뒤집은 파랑",
+        "canonical": "oklch(45.1% 0.167 259.3)",
+        "tonalRamp": [
+          "#000924",
+          "#002156",
+          "#043C8C",
+          "#1B5CBE",
+          "#3F7FE5",
+          "#6FA5FB",
+          "#AACBFE",
+          "#E6EFFE"
+        ]
+      },
+      "day-score-foreground": {
+        "role": "neutral",
+        "displayName": "점수 위 글자 (낮)",
+        "canonical": "oklch(94.7% 0.012 84.6)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27251F",
+          "#45423B",
+          "#64615A",
+          "#85827B",
+          "#A8A59D",
+          "#CBC9C4",
+          "#EFEEEC"
+        ]
+      },
+      "day-destructive": {
+        "role": "error",
+        "displayName": "오류 빨강 (낮)",
+        "canonical": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": [
+          "#1F0000",
+          "#4D0100",
+          "#7E0A04",
+          "#B12015",
+          "#DA4A3B",
+          "#FC7665",
+          "#FDB4A8",
+          "#FFE9E5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "홈 h1 한 줄. 26px → md 34px → lg 38px."
+      },
+      "score": {
+        "displayName": "Score",
+        "purpose": "가게 상세의 큰 점수 숫자. 밤에만 번진다."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "가게 상세 h1. 24px → md 28px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "홈 구역 제목."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "본문. keep-all, 1.6, -0.01em."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "부제, 동네 줄, 칩."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "가장 작은 메타 정보, 출처."
+      },
+      "tab-label": {
+        "displayName": "Tab label",
+        "purpose": "아래 탭 막대 글자."
+      }
+    },
+    "shadows": [
+      {
+        "name": "keycap",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18)",
+        "purpose": "버튼 윗면 빛 줄과 아랫면 그늘 (위→아래 흰 12% → 0 → 검정 8% 그라데이션과 함께). 낮 테마에서도 뒤집지 않는다."
+      },
+      {
+        "name": "score-glow",
+        "value": "0 0 24px color-mix(in oklab, var(--score) 45%, transparent)",
+        "purpose": "밤 테마 큰 점수 숫자의 LED 번짐 (text-shadow). 작은 점수는 12px, 35%."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "모든 전환의 곡선. 빨리 출발해 부드럽게 멈춘다."
+      },
+      {
+        "name": "duration-quick",
+        "value": "150ms",
+        "purpose": "색 바뀜, 탭 아이콘 누름."
+      },
+      {
+        "name": "duration-lift",
+        "value": "200ms",
+        "purpose": "타일·칩 2px 뜸, 누르면 0.98."
+      },
+      {
+        "name": "duration-underline",
+        "value": "250ms",
+        "purpose": "이름 밑줄이 왼쪽에서 그어짐."
+      },
+      {
+        "name": "duration-header",
+        "value": "300ms",
+        "purpose": "폰에서 머리말 숨김·나타남."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-narrow",
+        "value": "400px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "container",
+        "value": "1152px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주 버튼",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "검색·저장 같은 주 행동. 글자색 면, 자판 키 질감. 강조색이 아니다.",
+      "html": "<button class=\"ds-btn-primary\">평가 남기기</button>",
+      "css": ".ds-btn-primary { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; background-color: var(--primary); color: var(--primary-foreground); font-size: 16px; font-weight: 600; background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18); transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), translate 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background-color: color-mix(in oklab, var(--primary) 90%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-btn-primary:active { translate: 0 1px; }"
+    },
+    {
+      "name": "테두리 버튼",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "보조 행동. 카드 면 + 1px 선, 올리면 눌린 면.",
+      "html": "<button class=\"ds-btn-outline\">다른 동네 24곳 보기</button>",
+      "css": ".ds-btn-outline { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 12px; background-color: var(--card); color: var(--foreground); font-size: 15px; background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18); transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), translate 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-outline:hover { background-color: var(--accent); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-btn-outline:active { translate: 0 1px; }"
+    },
+    {
+      "name": "검색창",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "홈과 검색의 주인공. 48px, 16px 글자, 3:1 테두리.",
+      "html": "<form class=\"ds-search\" role=\"search\"><input class=\"ds-input\" type=\"search\" aria-label=\"가게 검색\" placeholder=\"가게·동네·음식 (예: 연희동 만두)\"><button class=\"ds-btn-primary ds-search-btn\" type=\"submit\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg><span>검색</span></button></form>",
+      "css": ".ds-search { display: flex; gap: 8px; } .ds-input { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; flex: 1; height: 48px; padding: 0 12px; border: 1px solid var(--input); border-radius: 12px; background: transparent; color: var(--foreground); font-size: 16px; caret-color: var(--foreground); } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { border-color: var(--ring); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-search-btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background-color: var(--primary); color: var(--primary-foreground); font-size: 16px; font-weight: 600; background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18); } .ds-search-btn svg { width: 16px; height: 16px; }"
+    },
+    {
+      "name": "동네 타일",
+      "kind": "card",
+      "refersTo": "region-tile",
+      "description": "포털형 홈의 동네로 찾기. 이름 위, 영업 중인 가게 수 아래. 올리면 2px 뜬다. (숫자는 견본)",
+      "html": "<a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-name\">연남동</span><span class=\"ds-tile-foot\"><span class=\"ds-tile-count\"><b>312</b>곳</span><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></span></a>",
+      "css": ".ds-tile { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; display: flex; flex-direction: column; justify-content: space-between; min-height: 128px; width: 200px; padding: 20px; border: 1px solid var(--border); border-radius: 16.8px; background-color: var(--card); color: var(--foreground); text-decoration: none; transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), scale 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tile:hover { translate: 0 -2px; border-color: var(--input); background-color: var(--accent); } .ds-tile:active { translate: 0 0; scale: 0.98; } .ds-tile:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-tile-name { font-size: 20px; font-weight: 600; } .ds-tile-foot { display: flex; align-items: flex-end; justify-content: space-between; color: var(--muted-foreground); font-size: 15px; } .ds-tile-count b { color: var(--foreground); font-size: 28px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; margin-right: 2px; } .ds-tile svg { width: 20px; height: 20px; transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tile:hover svg { translate: 4px 0; } @media (prefers-reduced-motion: reduce) { .ds-tile, .ds-tile svg { transition: none; } .ds-tile:hover, .ds-tile:active, .ds-tile:hover svg { translate: none; scale: none; } }"
+    },
+    {
+      "name": "동네 칩",
+      "kind": "chip",
+      "refersTo": "region-chip",
+      "description": "검색 결과가 없을 때 추천하는 동네. 이름 옆에 가게 수. (숫자는 견본)",
+      "html": "<a class=\"ds-chip\" href=\"#\">망원동<span>287</span></a>",
+      "css": ".ds-chip { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 9999px; background-color: var(--card); color: var(--foreground); font-size: 15px; text-decoration: none; transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), scale 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-chip span { color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; } .ds-chip:hover { translate: 0 -2px; border-color: var(--input); background-color: var(--accent); } .ds-chip:active { scale: 0.98; } .ds-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "점수와 분포",
+      "kind": "custom",
+      "refersTo": "score-button-selected",
+      "description": "강조색이 켜지는 유일한 곳. 큰 점수(밤에만 번짐)와 한 색 분포 막대. (숫자는 견본)",
+      "html": "<div class=\"ds-score\"><p class=\"ds-score-num\">4.2</p><ul class=\"ds-dist\"><li><span>5점</span><i style=\"--w:55%\"></i></li><li><span>4점</span><i style=\"--w:25%\"></i></li><li><span>3점</span><i style=\"--w:12%\"></i></li><li><span>2점</span><i style=\"--w:5%\"></i></li><li><span>1점</span><i style=\"--w:3%\"></i></li><li><span>0점</span><i style=\"--w:0%\"></i></li></ul></div>",
+      "css": ".ds-score { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; width: 240px; padding: 20px; border: 1px solid var(--border); border-radius: 16.8px; background-color: var(--card); color: var(--foreground); } .ds-score-num { margin: 0 0 12px; color: var(--score); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; text-shadow: 0 0 24px color-mix(in oklab, var(--score) 45%, transparent); } .ds-dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ds-dist li { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); } .ds-dist i { display: block; height: 8px; border-radius: 9999px; background: linear-gradient(var(--score), var(--score)) no-repeat 0 0 / var(--w) 100%, var(--track); }"
+    },
+    {
+      "name": "아래 탭 막대",
+      "kind": "nav",
+      "refersTo": "tabbar",
+      "description": "폰(768px 미만) 웹앱 이동. 64px, 바탕색 면 + 위 1px 선, 현재 탭은 글자색과 굵은 선.",
+      "html": "<nav class=\"ds-tabbar\" aria-label=\"탭 메뉴\"><a href=\"#\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>홈</span></a><a href=\"#\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg><span>검색</span></a></nav>",
+      "css": ".ds-tabbar { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; letter-spacing: -0.01em; word-break: keep-all; display: grid; grid-template-columns: repeat(2, 96px); height: 64px; border-top: 1px solid var(--border); background-color: var(--background); } .ds-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; text-decoration: none; transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tabbar a[aria-current=\"page\"] { color: var(--foreground); font-weight: 600; } .ds-tabbar a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-tabbar svg { transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tabbar a:active svg { scale: 0.9; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "퇴근길 정류장의 행선지 판",
+    "overview": "어두운 밤거리에서 버스 행선지 LED만 또렷이 켜져 있듯, 화면은 조용한 면과 1px 선으로 서고 점수만 불이 켜진다.\n화면 종류는 \"작업·읽기\"라서 익숙하고 정밀하게 만든다. 꾸밈보다 점수와 분포가 먼저 읽히는 것이 목표다.\n\n홈은 검색 포털이다. 첫 화면은 검색이 주인공이고, 그 아래에서 곧바로 \"동네로 찾기·종류로 찾기\"가 실제 가게 수와 함께\n펼쳐진다. 사진이 없으므로 타일은 글자와 숫자로만 선다. 동네 목록은 노선도의 정류장처럼 이름과 숫자가 같은 줄 리듬으로 읽힌다.\n폰에서는 웹앱처럼 쓴다: 아래 탭 막대, 내리면 숨는 머리말, 홈 화면에 추가.\n\n참고한 사이트(2026-12-11 리디자인): 미쉐린 가이드·타베로그·블루리본·the50의 정보 구조(포털형 홈, 동네·종류 묶음, 가게 수),\n그 전에는 Raycast의 표면 단계·1px 선·자판 키 질감. 로고·문구·사진·강조색·코드는 가져오지 않았다.",
+    "keyCharacteristics": [
+      "밤 테마가 기본, 낮 테마는 밤 색을 그대로 뒤집은 값",
+      "강조색은 점수에만",
+      "깊이는 면의 단계와 1px 선",
+      "버튼은 자판 키 질감",
+      "Pretendard 한 가족, 위계는 크기와 굵기로만",
+      "움직임은 보통: 150~250ms, 빨리 출발해 부드럽게 멈춤"
+    ],
+    "rules": [
+      {
+        "name": "The 한 등불 Rule",
+        "body": "강조색은 하나, 점수에만 쓴다. 링크·주 버튼·포커스·가게 수·선택된 탭에 쓰지 않는다 (점수에만 눈이 가게).",
+        "section": "colors"
+      },
+      {
+        "name": "The 한 색 막대 Rule",
+        "body": "분포 막대 여섯 줄은 전부 같은 `score` 색. 0점 빨강·5점 초록 같은 판정 색 금지.",
+        "section": "colors"
+      },
+      {
+        "name": "The 뒤집기 Rule",
+        "body": "낮 테마의 모든 색은 밤 색의 R·G·B를 각각 255에서 뺀 값이다. 남색 바탕 → 크림색 종이, 호박색 점수 → 파란 점수.",
+        "section": "colors"
+      },
+      {
+        "name": "The 한글 줄 Rule",
+        "body": "`body`는 `word-break: keep-all; line-height: 1.6; letter-spacing: -0.01em` (SPEC §9 필수). 낱말 중간에서 줄을 바꾸지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 숫자 칸 Rule",
+        "body": "점수, 개수, 가게 수처럼 숫자가 세로로 겹쳐 읽히는 곳은 `tabular-nums`. 숫자는 `Intl.NumberFormat(\"ko-KR\")`로 쓴다(1,174).",
+        "section": "typography"
+      },
+      {
+        "name": "The 면 단계 Rule",
+        "body": "바깥 그림자, 번쩍이는 효과, 이모지 없음. 위에 뜬 것은 한 단계 밝은(낮에는 어두운) 면과 1px 선으로 구분한다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The 등불 번짐 Rule",
+        "body": "빛나는 것은 밤 테마의 점수 숫자뿐이다. 큰 점수는 24px, 작은 점수는 12px로 `score` 색이 살짝 번진다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 점수 숫자·분포 막대·고른 점수 버튼에만 `score` 색을 쓴다.",
+      "Do 낮 테마 색은 밤 색을 뒤집어 만든다. 새 색을 더하면 `tests/unit/theme.test.ts`에도 넣는다.",
+      "Do 위계는 Pretendard의 크기와 굵기로만 만든다. 숫자 열은 `tabular-nums`.",
+      "Do 누를 수 있는 것은 44px 이상, hover·포커스·누름에 반응하게 한다.",
+      "Do 동네·종류에는 영업 중인 가게 수를 실제 데이터로 붙인다 (\"숫자는 영업 중인 가게 수\")."
+    ],
+    "donts": [
+      "Don't 강조색을 링크·주 버튼·포커스·선택된 탭에 쓰지 않는다.",
+      "Don't 분포 막대에 판정 색(0점 빨강, 5점 초록)을 쓰지 않는다.",
+      "Don't 바깥 그림자, 흐림 효과, 번쩍이는 효과, 이모지를 쓰지 않는다.",
+      "Don't 흰 바탕을 기본으로 하지 않는다. 낮 테마는 크림 종이(뒤집은 값)다.",
+      "Don't 레퍼런스의 사진·잡지형 콘텐츠·북마크·좋아요·강조색·세리프 대문자 글씨를 들이지 않는다.",
+      "Don't 폰에서 확대를 막거나 꼬리말을 숨기지 않는다.",
+      "Don't 다른 UI 라이브러리나 `transition-all`을 쓰지 않는다."
+    ]
+  }
+}

@@ -30,7 +30,7 @@ export function ScoreValue({
   }
   return (
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-lg font-bold text-score tabular-nums">
+      <span className="text-lg font-bold text-score tabular-nums dark:[text-shadow:0_0_12px_color-mix(in_oklab,var(--score)_35%,transparent)]">
         <span className="sr-only">맛 점수 </span>
         {text}
       </span>

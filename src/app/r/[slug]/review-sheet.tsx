@@ -88,7 +88,7 @@ function Triggers({ label, render }: { label: string; render: (p: TriggerProps) 
   return (
     <>
       <div className="mt-5 hidden md:block">{render({ className: base, children: label })}</div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div data-review-bar className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-[max(1rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         {render({ className: base, children: label })}
       </div>
     </>

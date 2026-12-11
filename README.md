@@ -7,7 +7,7 @@
 |---|---|
 | `docs/SPEC.md` | 기획 명세 (사용자 작성) |
 | `PRODUCT.md` | 누구를 위해, 어떤 장면에서 |
-| `DESIGN.md` | 밤·낮 테마, 색, 글자, 컴포넌트 규칙 |
+| `DESIGN.md` | 밤·낮 테마, 색, 글자, 배치, 컴포넌트, 움직임 규칙 (짝 파일 `.impeccable/design.json`) |
 | `progress.md` | 된 것, 확인한 것, 남은 일 |
 | `src/config/rating.ts` | 튜닝 숫자 (C, 최소 체류 시간, 태그 수 등)와 점수 문구 |
 | `src/config/public-data.ts` | 공공데이터 가져오기 설정 (좌표계, 업태 → 분류 대응표) |
@@ -136,6 +136,8 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    새 프로젝트에 한 번만. 표·함수·권한·분류·태그가 생긴다.
    2026-12-10 전에 이 파일을 돌린 프로젝트는 [`supabase/migrations/20261210000001_explicit_grants.sql`](supabase/migrations/20261210000001_explicit_grants.sql)만
    한 번 더 돌린다. 안 돌리면 첫 화면과 검색이 `permission denied for table ...`로 500 오류가 난다.
+   2026-12-11 전에 돌린 프로젝트는 [`supabase/migrations/20261211000001_browse_counts.sql`](supabase/migrations/20261211000001_browse_counts.sql)도
+   한 번 돌린다 (홈의 동네·종류별 가게 수). 안 돌리면 첫 화면 아래쪽이 오류가 난다.
 3. **체험 로그인 켜기.** Authentication → Sign In / Providers → "Allow anonymous sign-ins"를 켜고 저장.
 4. **주소 등록.** Authentication → URL Configuration: Site URL `https://sibelog.vercel.app`,
    Redirect URLs에 `https://sibelog.vercel.app/**`.
@@ -163,7 +165,7 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 - 체험 계정은 그 브라우저에만 남는다. 누구나 만들 수 있으니 정식으로 열기 전에 `DEMO_LOGIN`을 지우고
   Supabase에서 익명 로그인을 끈다. 남은 체험 계정은 Authentication → Users에서 "Anonymous"로 보인다.
 - 이 SQL 파일로 만든 프로젝트에 나중에 `supabase db push`를 쓰려면 먼저
-  `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005 20261210000001`.
+  `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005 20261210000001 20261211000001`.
 
 ## 운영에 올리기 (사용자 확인 후에만)
 

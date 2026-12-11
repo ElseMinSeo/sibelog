@@ -236,7 +236,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            "restaurant_list": {
+            "browse_counts": {
+                  Row: {
+                    "district": string | null,"kind": string | null,"name": string | null,"restaurant_count": number | null,"sort_order": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"restaurant_list": {
                   Row: {
                     "address": string,"bayesian_score": number | null,"business_status": string,"category_id": number,"category_name": string,"created_at": string,"district": string,"id": number,"name": string,"price_band": number | null,"region": string,"review_count": number | null,"slug": string,"source": string
                   }

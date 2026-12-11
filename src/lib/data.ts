@@ -95,6 +95,8 @@ const LIST_COLUMNS = "id, slug, name, region, district, category_name, price_ban
  * 검색: 낱말마다 이름·주소·분류 중 하나에 들어 있어야 한다. 폐업한 가게도 찾되(지난 평가를 보려는 사람) 뒤로 보낸다.
  * shortcut: LIKE 검색이라 가게가 수십만 곳이 되면 느려진다. 그때 전문 검색 인덱스를 붙인다.
  */
+export const SEARCH_LIMIT = 50
+
 export async function searchRestaurants(query: string) {
   // PostgREST 필터 문법에 쓰이는 글자(쉼표, 괄호, 별표 등)와 LIKE 와일드카드는 뺀다
   const words = query
@@ -119,7 +121,7 @@ export async function searchRestaurants(query: string) {
     .order("business_status", { ascending: false }) // 'open' > 'closed'
     .order("bayesian_score", { ascending: false, nullsFirst: false })
     .order("review_count", { ascending: false })
-    .limit(50)
+    .limit(SEARCH_LIMIT)
   if (error) throw error
   return data
 }
@@ -154,3 +156,20 @@ export async function unratedRestaurants(limit = 6) {
 }
 
 export type RestaurantListItem = Awaited<ReturnType<typeof topRestaurants>>[number]
+
+export type BrowseCount = { district: string | null; name: string; count: number }
+
+/** 홈 "동네로 찾기"·"종류로 찾기": 영업 중인 가게 수. 동네는 많은 순, 종류는 정해 둔 순서. */
+export async function browseCounts() {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("browse_counts")
+    .select("kind, district, name, restaurant_count, sort_order")
+    .order("sort_order")
+    .order("restaurant_count", { ascending: false })
+    .order("name")
+  if (error) throw error
+  const pick = (kind: string): BrowseCount[] =>
+    data.filter((r) => r.kind === kind).map((r) => ({ district: r.district, name: r.name ?? "", count: r.restaurant_count ?? 0 }))
+  return { regions: pick("region"), categories: pick("category") }
+}

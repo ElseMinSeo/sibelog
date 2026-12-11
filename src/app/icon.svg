@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 시베로그 마크: '시' 한 글자를 선으로 그린 것. 밤 바탕(#0E121A) 위 따뜻한 흰색(#EEE8DC). -->
+  <defs>
+    <clipPath id="band"><rect x="0" y="132" width="512" height="248" /></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0E121A" />
+  <g clip-path="url(#band)" stroke="#EEE8DC" stroke-width="46" fill="none">
+    <line x1="224" y1="96" x2="108" y2="424" />
+    <line x1="182" y1="214" x2="322" y2="430" />
+  </g>
+  <rect x="356" y="112" width="46" height="288" fill="#EEE8DC" />
+</svg>

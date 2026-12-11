@@ -11,11 +11,11 @@ export function RestaurantList({ items }: { items: RestaurantListItem[] }) {
         <li key={r.id}>
           <Link
             href={restaurantPath(r.slug)}
-            className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-accent"
+            className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-accent"
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">
-                {r.name}
+                <span className="underline-draw">{r.name}</span>
                 {r.business_status === "closed" ? (
                   <span className="ml-1.5 rounded border px-1.5 py-px align-[2px] text-[13px] font-medium text-muted-foreground">폐업</span>
                 ) : null}

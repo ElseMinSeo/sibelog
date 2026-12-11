@@ -36,6 +36,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* 움직임 "보통" (2026-12-11): 150~250ms, 빨리 출발해 부드럽게 멈춘다. ease-out-soft 로 쓴다. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
@@ -112,9 +114,72 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
+/*
+ * 밑줄이 왼쪽에서 오른쪽으로 그어지는 글자. 그 글자(링크)나 감싼 .group(행·타일 링크)에 마우스를 올리거나
+ * 키보드로 포커스하면 그어진다. 줄바꿈된 글에도 맞도록 inline 요소에 쓴다. 움직임 줄이기 설정이면 바로 나타난다.
+ * hover 는 마우스가 있는 기기에서만 (터치에서 밑줄이 남지 않게).
+ */
+@utility underline-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition: background-size 250ms var(--ease-out-soft);
+  @media (hover: hover) {
+    &:hover,
+    :where(.group):hover & {
+      background-size: 100% 1px;
+    }
+  }
+  &:focus-visible,
+  :where(.group):focus-visible & {
+    background-size: 100% 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* 누를 수 있는 카드·타일: 마우스를 올리면 2px 뜨고, 누르면 0.98로 줄어든다 (움직임 줄이기면 색만 바뀐다). */
+@utility lift {
+  transition-property: translate, scale, background-color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out-soft);
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) {
+      &:hover {
+        translate: 0 -2px;
+      }
+    }
+    &:active {
+      translate: 0 0;
+      scale: 0.98;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    /* 붙어 있는 머리말(56px) 밑으로 앵커가 숨지 않게 */
+    scroll-padding-top: 4.5rem;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    /* 폰: 아래 탭 막대(64px)가 키보드로 옮긴 포커스를 가리지 않게 */
+    @media (width < 48rem) {
+      scroll-padding-bottom: 5rem;
+    }
+    scrollbar-color: var(--input) transparent;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
+  input,
+  textarea {
+    caret-color: var(--foreground);
   }
   body {
     @apply bg-background text-foreground;
@@ -122,6 +187,13 @@
     word-break: keep-all;
     line-height: 1.6;
     letter-spacing: -0.01em;
+    /* 가로로 눕힌 아이폰: 노치 밑으로 글이 들어가지 않게 (viewport-fit=cover) */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* 가게 상세에 평가 남기기 막대가 있으면 아래 탭 막대를 숨긴다 (막대가 그 자리를 쓴다) */
+  body:has([data-review-bar]) [data-tabbar] {
+    display: none;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;

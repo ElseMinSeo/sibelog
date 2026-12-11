@@ -15,14 +15,15 @@ export function SearchForm({ defaultValue = "", autoFocus = false }: { defaultVa
         type="search"
         defaultValue={defaultValue}
         autoFocus={autoFocus}
-        placeholder="가게 이름, 동네, 음식 (예: 연희동 만두)"
+        placeholder="가게·동네·음식 (예: 연희동 만두)"
         maxLength={60}
         enterKeyHint="search"
-        className="h-12 flex-1 text-base"
+        className="h-12 flex-1 text-base md:text-base"
       />
-      <Button type="submit" size="cta">
+      {/* 좁은 폰에서는 돋보기만 보여 입력칸을 넓힌다 ("검색"은 화면 읽기 프로그램에 그대로 읽힌다) */}
+      <Button type="submit" size="cta" className="max-[400px]:w-12 max-[400px]:px-0 max-[400px]:[&_svg]:size-5">
         <SearchIcon aria-hidden />
-        검색
+        <span className="max-[400px]:sr-only">검색</span>
       </Button>
     </form>
   )

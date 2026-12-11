@@ -1,0 +1,84 @@
+"use client"
+
+import { House, LogIn, Search, SquarePlus, UserRound } from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { cn } from "@/lib/utils"
+
+type Item = { href: string; label: string; icon: typeof House }
+
+function items(loggedIn: boolean): Item[] {
+  return [
+    { href: "/", label: "홈", icon: House },
+    { href: "/search", label: "검색", icon: Search },
+    { href: "/add", label: "가게 등록", icon: SquarePlus },
+    loggedIn ? { href: "/me", label: "내 평가", icon: UserRound } : { href: "/login", label: "로그인", icon: LogIn },
+  ]
+}
+
+function isCurrent(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
+}
+
+/** 데스크톱 머리말 메뉴 (폰에서는 아래 탭 막대가 대신한다) */
+export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
+  const pathname = usePathname()
+  return (
+    <ul className="hidden items-center gap-1 md:flex">
+      {items(loggedIn)
+        .slice(2)
+        .map((it) => (
+          <li key={it.href}>
+            <Link
+              href={it.href}
+              aria-current={isCurrent(pathname, it.href) ? "page" : undefined}
+              className="inline-flex h-11 items-center rounded-md px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px aria-[current=page]:text-foreground"
+            >
+              {it.label}
+            </Link>
+          </li>
+        ))}
+    </ul>
+  )
+}
+
+/**
+ * 폰 아래 탭 막대: 홈·검색·가게 등록·내 평가(로그인). 가게 상세에서 평가 남기기 막대가 있으면 숨는다 (globals.css).
+ * 뒤의 빈칸은 막대가 꼬리말을 가리지 않게 같은 높이를 차지한다.
+ */
+export function BottomTabs({ loggedIn }: { loggedIn: boolean }) {
+  const pathname = usePathname()
+  return (
+    <>
+      <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
+      <nav
+        aria-label="탭 메뉴"
+        data-tabbar
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-4">
+          {items(loggedIn).map((it) => {
+            const current = isCurrent(pathname, it.href)
+            const Icon = it.icon
+            return (
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={current ? "page" : undefined}
+                  className="group flex h-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted-foreground transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:text-foreground"
+                >
+                  <Icon
+                    aria-hidden
+                    strokeWidth={current ? 2.4 : 1.8}
+                    className="size-6 transition-transform duration-150 ease-out-soft group-active:scale-90 motion-reduce:transition-none"
+                  />
+                  <span className={cn(current && "font-semibold")}>{it.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    </>
+  )
+}

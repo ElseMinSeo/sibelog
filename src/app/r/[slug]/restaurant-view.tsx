@@ -6,6 +6,7 @@ import { formatDate, formatPercent, formatScore, priceBandLabel, scoreLabel } fr
 import { splitTagCounts, tagsForRestaurant } from "@/lib/rating/tags"
 import { kakaoMapUrl, restaurantPath } from "@/lib/url"
 import { KAKAO_MAP_KEY, PUBLIC_DATA_CREDIT, SITE_NAME } from "@/config/site"
+import { DetailToolbar } from "./detail-toolbar"
 import { ReportDialog } from "./report-dialog"
 import { RestaurantMap } from "./restaurant-map"
 import { ReviewSheet } from "./review-sheet"
@@ -43,10 +44,11 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
   const closed = r.business_status === "closed"
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-6 pb-32 md:pb-16">
-      <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10">
-        <div className="md:sticky md:top-6 md:self-start">
-          <h1 className="text-2xl leading-snug font-bold tracking-tight">{r.name}</h1>
+    <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 md:px-6 md:pt-6">
+      <DetailToolbar title={r.name} path={path} />
+      <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10 lg:gap-14">
+        <div className="md:sticky md:top-20 md:self-start">
+          <h1 className="text-2xl leading-snug font-bold tracking-tight text-balance md:text-[28px]">{r.name}</h1>
           <p className="mt-1 text-[15px] text-muted-foreground">{meta.filter(Boolean).join(" · ")}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {r.address}
@@ -123,7 +125,7 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
               href={kakaoMapUrl(r)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-foreground/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 transition-colors duration-150 hover:text-foreground/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               카카오맵에서 보기<span className="sr-only"> (새 창)</span>
             </a>
