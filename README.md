@@ -7,7 +7,7 @@
 |---|---|
 | `docs/SPEC.md` | 기획 명세 (사용자 작성) |
 | `PRODUCT.md` | 누구를 위해, 어떤 장면에서 |
-| `DESIGN.md` | 밤·낮 테마, 색, 글자, 배치, 컴포넌트, 움직임 규칙 (짝 파일 `.impeccable/design.json`) |
+| `DESIGN.md` | 디자인 요약 지도 (값과 규칙). 자세한 설명은 `.impeccable/design-full.md`, 컴포넌트 견본·움직임 값은 `.impeccable/design.json` |
 | `progress.md` | 된 것, 확인한 것, 남은 일 |
 | `src/config/rating.ts` | 튜닝 숫자 (C, 최소 체류 시간, 태그 수 등)와 점수 문구 |
 | `src/config/public-data.ts` | 공공데이터 가져오기 설정 (좌표계, 업태 → 분류 대응표) |
