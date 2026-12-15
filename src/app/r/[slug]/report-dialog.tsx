@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
+import { orFailed, submitKeepingInput } from "@/lib/action-error"
 import { report, type ReportState } from "./actions"
 
 const triggerClass =
@@ -37,7 +38,7 @@ export function ReportDialog({
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [state, formAction, sending] = useActionState<ReportState, FormData>(async (prev, fd) => {
-    const result = await report(prev, fd)
+    const result = await orFailed(() => report(prev, fd), "보내지 못했어요. 연결을 확인하고 다시 보내 주세요.")
     if (result?.ok) {
       toast.success("보냈어요. 운영자가 확인합니다.")
       setOpen(false)
@@ -57,7 +58,7 @@ export function ReportDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className={triggerClass}>{label}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form action={formAction} className="grid gap-4">
+        <form onSubmit={submitKeepingInput(formAction)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>무엇이 틀렸거나 문제인지 적어 주세요. 운영자만 봅니다.</DialogDescription>

@@ -5,6 +5,7 @@ import { useActionState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PRICE_BANDS } from "@/config/rating"
+import { orFailed } from "@/lib/action-error"
 import type { Category } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { restaurantPath } from "@/lib/url"
@@ -18,7 +19,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
   // React는 액션이 끝나면 폼을 비운다. 고칠 때 다시 적지 않도록 보낸 값을 상태에 남겨 기본값으로 쓴다.
   const [state, formAction, pending] = useActionState<FormState, FormData>(async (_prev, fd) => {
     const values = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)])) as Values
-    const result = await addRestaurant(null, fd) // 성공하면 새 가게 화면으로 이동한다
+    // 성공하면 새 가게 화면으로 이동한다
+    const result = await orFailed(() => addRestaurant(null, fd), "등록하지 못했어요. 연결을 확인하고 다시 등록해 주세요.")
     return result ? { ...result, values } : null
   }, null)
   const last: Values = state?.values ?? {}

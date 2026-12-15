@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test"
+import { expect, test, type Locator, type Route } from "@playwright/test"
 import { addReview, admin, createRestaurant, createUser, loginAs, pathOf, reviewRow, tag, tagId } from "./helpers"
 
 /** 평가 시트의 맛 점수 버튼 (가격 대비 0~5와 헷갈리지 않게 "맛 점수" 묶음 안에서) */
@@ -165,6 +165,24 @@ test.describe("평가 남기기", () => {
     const row = await reviewRow(user.id, r.id)
     expect(row.is_valid).toBe(false)
     expect(row.dwell_ms).toBeLessThan(3000)
+  })
+
+  test("저장하다 연결이 끊겨도 시트와 고른 점수는 그대로 남고, 다시 저장할 수 있다 @desktop", async ({ page, context }) => {
+    const t = tag()
+    const r = await createRestaurant({ name: `끊김집${t}`, address: "서울 마포구 망원동 7", district: "마포구", region: "망원동", category: "만두" })
+    await loginAs(context, await createUser())
+    await page.goto(pathOf(r.slug, "/review"))
+    const sheet = page.getByRole("dialog")
+    await pickScore(sheet, 2)
+    // 저장 요청만 끊는다 (setOffline은 개발 서버의 새로고침 연결까지 끊어 화면을 다시 불러온다)
+    const drop = (route: Route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue())
+    await page.route("**/*", drop)
+    await sheet.getByRole("button", { name: "평가 저장하기" }).click()
+    await expect(sheet.getByRole("alert").filter({ hasText: "저장하지 못했어요" })).toBeVisible()
+    await expect(sheet.getByRole("radio", { name: /^2 / })).toBeChecked()
+    await page.unroute("**/*", drop)
+    await sheet.getByRole("button", { name: "평가 저장하기" }).click()
+    await expect(page.getByText("평가를 저장했어요.")).toBeVisible()
   })
 
   test("태그는 5개까지만 고를 수 있다", async ({ page, context }) => {

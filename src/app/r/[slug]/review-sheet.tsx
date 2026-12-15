@@ -14,6 +14,7 @@ import { scoreLabel } from "@/lib/rating/format"
 import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
 import type { Tag } from "@/lib/rating/tags"
 import { cn } from "@/lib/utils"
+import { orFailed, submitKeepingInput } from "@/lib/action-error"
 import { saveReview, startReview, type SaveReviewState } from "./actions"
 
 export type ReviewSheetProps = {
@@ -102,7 +103,7 @@ function ReviewForm({
   onSaved,
 }: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: () => void }) {
   const [state, formAction, saving] = useActionState<SaveReviewState, FormData>(async (prev, fd) => {
-    const result = await saveReview(prev, fd)
+    const result = await orFailed(() => saveReview(prev, fd), "저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요.")
     if (result?.ok) onSaved()
     return result
   }, null)
@@ -137,7 +138,7 @@ function ReviewForm({
   )
 
   return (
-    <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+    <form onSubmit={submitKeepingInput(formAction)} className="flex min-h-0 flex-1 flex-col">
       <input type="hidden" name="restaurantId" value={restaurant.id} />
       <input type="hidden" name="dwellToken" value={token} />
 

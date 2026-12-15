@@ -77,6 +77,7 @@ test.describe("한 사람이 짧은 시간에 너무 많이 쓰면 잠시 막는
     await page.getByRole("dialog").getByRole("textbox").fill(`열한번째 ${t}`)
     await page.getByRole("button", { name: "보내기" }).click()
     await expect(page.getByRole("dialog")).toContainText("한 시간에 10건까지 보낼 수 있어요")
+    await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue(`열한번째 ${t}`) // 막혀도 적은 글은 남는다
   })
 })
 
