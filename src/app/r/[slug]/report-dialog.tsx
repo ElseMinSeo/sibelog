@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { report, type ReportState } from "./actions"
 
 const triggerClass =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+  "-mx-2 inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 
 /** 가게 정보 정정 요청, 평가 신고. 운영자 화면의 신고 목록으로 간다. */
 export function ReportDialog({

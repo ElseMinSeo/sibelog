@@ -20,13 +20,13 @@ function isCurrent(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** 데스크톱 머리말 메뉴 (폰에서는 아래 탭 막대가 대신한다) */
+/** 데스크톱 머리말 메뉴 (폰에서는 아래 탭 막대가 대신한다). 홈은 마크가 맡고, 검색은 가게 상세에서도 바로 가게 둔다. */
 export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
   const pathname = usePathname()
   return (
     <ul className="hidden items-center gap-1 md:flex">
       {items(loggedIn)
-        .slice(2)
+        .slice(1)
         .map((it) => (
           <li key={it.href}>
             <Link

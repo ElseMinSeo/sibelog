@@ -3,11 +3,12 @@ import { cookies } from "next/headers"
 import Link from "next/link"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
+import { BrandMark } from "@/components/brand-mark"
 import { BottomTabs, HeaderNav } from "@/components/nav-links"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
-import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
+import { CONTACT_EMAIL, PUBLIC_DATA_CREDIT, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
 import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/config/theme"
 import { getUserId } from "@/lib/auth"
 import { cn } from "@/lib/utils"
@@ -45,8 +46,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <Link
               href="/"
               translate="no"
-              className="mr-auto inline-flex h-11 items-center rounded-md text-[18px] font-bold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="mr-auto inline-flex h-11 items-center gap-2 rounded-md text-xl font-bold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
+              <BrandMark className="size-5" />
               {SITE_NAME}
             </Link>
             <HeaderNav loggedIn={Boolean(userId)} />
@@ -57,17 +59,24 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t bg-muted">
-          <div className="mx-auto max-w-6xl space-y-1 px-4 py-8 text-sm text-muted-foreground md:px-6">
-            <p>점수는 맛만 반영합니다. 서비스·웨이팅·분위기는 점수가 아니라 태그로 따로 보여 줍니다.</p>
-            <p>가게 점수는 유효한 평가만 모아, 평가가 적은 가게가 튀지 않도록 분류 평균 쪽으로 당겨 계산합니다.</p>
-            {CONTACT_EMAIL ? (
-              <p>
-                가게 정보 정정·문의:{" "}
-                <a className="underline underline-offset-4 transition-colors duration-150 hover:text-foreground" href={`mailto:${CONTACT_EMAIL}`}>
-                  {CONTACT_EMAIL}
-                </a>
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-8 pb-10 text-sm text-muted-foreground md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:px-6 md:pt-10">
+            <div className="space-y-1">
+              <p className="mb-3 flex items-center gap-2 text-base font-bold tracking-tight text-foreground" translate="no">
+                <BrandMark className="size-4" />
+                {SITE_NAME}
               </p>
-            ) : null}
+              <p>점수는 맛만 반영합니다. 서비스·웨이팅·분위기는 점수가 아니라 태그로 따로 보여 줍니다.</p>
+              <p>가게 점수는 유효한 평가만 모아, 평가가 적은 가게가 튀지 않도록 분류 평균 쪽으로 당겨 계산합니다.</p>
+              <p className="pt-2 text-[13px]">{PUBLIC_DATA_CREDIT}</p>
+            </div>
+            <nav aria-label="꼬리말 메뉴">
+              <ul className="flex flex-wrap gap-x-5 md:flex-col md:gap-0">
+                <FooterLink href="/search">가게 찾기</FooterLink>
+                <FooterLink href="/add">가게 등록하기</FooterLink>
+                <FooterLink href={userId ? "/me" : "/login"}>{userId ? "내 평가" : "로그인"}</FooterLink>
+                {CONTACT_EMAIL ? <FooterLink href={`mailto:${CONTACT_EMAIL}`}>가게 정보 정정·문의</FooterLink> : null}
+              </ul>
+            </nav>
           </div>
         </footer>
         <BottomTabs loggedIn={Boolean(userId)} />
@@ -77,3 +86,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   )
 }
 
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const className =
+    "inline-flex min-h-11 items-center underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:min-h-9"
+  return (
+    <li>
+      {href.startsWith("mailto:") ? (
+        <a href={href} className={className}>
+          {children}
+        </a>
+      ) : (
+        <Link href={href} className={className}>
+          {children}
+        </Link>
+      )}
+    </li>
+  )
+}

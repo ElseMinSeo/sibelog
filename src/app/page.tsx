@@ -21,10 +21,10 @@ export default function HomePage() {
       {/* 첫 화면: 글과 검색은 바탕 위에, 상자는 점수 읽는 법(행선지 판) 하나에만 */}
       <section className="pt-3 md:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:gap-16 lg:pt-10">
         <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-tight text-balance md:text-[36px] lg:text-[44px]">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight text-balance md:text-[38px]">
             맛 하나만 0~5점으로 매기는 식당 평가
           </h1>
-          <p className="mt-3 max-w-prose text-[15px] text-muted-foreground md:mt-4 md:text-[17px]">
+          <p className="mt-3 max-w-prose text-[15px] text-muted-foreground md:mt-4 md:text-base">
             서비스·분위기는 빼고 맛만 봅니다. 대부분의 가게는 0~2점이고, 3점부터는 일부러 찾아갈 만한 곳입니다.
           </p>
           <div className="mt-6 max-w-2xl md:mt-8">

@@ -144,30 +144,34 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
           ) : (
             <ul className="mt-2 divide-y">
               {reviews.map((v) => (
-                <li key={v.id} className="py-4">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-bold tabular-nums">{v.taste_score}점</span>
-                    <span className="text-sm text-muted-foreground">{scoreLabel(v.taste_score)}</span>
-                  </div>
-                  {v.review_tags.length ? (
-                    <p className="mt-1 text-sm">
-                      {v.review_tags
-                        .map((t) => tagLabel.get(t.tag_id))
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                  {v.comment ? <p className="mt-1.5 max-w-prose text-[15px] break-words">{v.comment}</p> : null}
-                  <div className="mt-1 flex items-center gap-1 text-[13px] text-muted-foreground">
-                    <span>
-                      {v.users?.nickname ?? "평가자"} · {formatDate(v.updated_at)}
-                      {v.revisit_intent === true ? " · 다시 갈 생각 있음" : v.revisit_intent === false ? " · 다시 갈 생각 없음" : ""}
-                    </span>
-                    {v.user_id !== userId ? (
-                      <span className="ml-auto">
-                        <ReportDialog targetType="review" targetId={v.id} label="신고" title="이 평가 신고하기" loggedIn={Boolean(userId)} />
-                      </span>
+                // 목록 줄처럼 점수는 왼쪽 고정 칸에: 평가가 많아도 점수가 한 세로줄에 선다
+                <li key={v.id} className="flex gap-4 pt-4 pb-1">
+                  <p className="w-11 shrink-0 text-xl leading-7 font-bold tabular-nums">
+                    {v.taste_score}
+                    <span className="text-[15px] font-semibold">점</span>
+                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] leading-7 font-semibold">{scoreLabel(v.taste_score)}</p>
+                    {v.review_tags.length ? (
+                      <p className="text-sm">
+                        {v.review_tags
+                          .map((t) => tagLabel.get(t.tag_id))
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                     ) : null}
+                    {v.comment ? <p className="mt-1.5 max-w-prose text-[15px] break-words">{v.comment}</p> : null}
+                    <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                      <span className="py-3">
+                        {v.users?.nickname ?? "평가자"} · {formatDate(v.updated_at)}
+                        {v.revisit_intent === true ? " · 다시 갈 생각 있음" : v.revisit_intent === false ? " · 다시 갈 생각 없음" : ""}
+                      </span>
+                      {v.user_id !== userId ? (
+                        <span className="ml-auto">
+                          <ReportDialog targetType="review" targetId={v.id} label="신고" title="이 평가 신고하기" loggedIn={Boolean(userId)} />
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </li>
               ))}
