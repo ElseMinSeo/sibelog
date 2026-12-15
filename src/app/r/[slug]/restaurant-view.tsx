@@ -155,7 +155,12 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
           </h2>
           {reviews.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed px-4 py-8 text-center text-[15px] text-muted-foreground">
-              {closed ? "남은 평가가 없습니다." : "아직 평가가 없습니다. 첫 평가를 남겨 주세요."}
+              {/* 점수는 있는데 목록이 비었다면 운영자가 내린 평가만 남은 것 (숨긴 평가도 유효하면 점수에 남는다) */}
+              {r.score.reviewCount > 0
+                ? "운영자가 목록에서 내린 평가만 있습니다. 점수에는 그대로 남습니다."
+                : closed
+                  ? "남은 평가가 없습니다."
+                  : "아직 평가가 없습니다. 첫 평가를 남겨 주세요."}
             </p>
           ) : (
             <ul className="mt-2 divide-y">
