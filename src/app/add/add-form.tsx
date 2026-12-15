@@ -20,7 +20,10 @@ export function AddForm({ groups }: { groups: Group[] }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(async (_prev, fd) => {
     const values = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)])) as Values
     // 성공하면 새 가게 화면으로 이동한다
-    const result = await orFailed(() => addRestaurant(null, fd), "등록하지 못했어요. 연결을 확인하고 다시 등록해 주세요.")
+    const result = await orFailed(() => addRestaurant(null, fd), {
+      lost: "연결이 끊겨 등록됐는지 확인하지 못했어요. 다시 누르면 같은 가게가 이미 있는지부터 확인합니다.",
+      failed: "등록하지 못했어요. 잠시 뒤 다시 등록해 주세요.",
+    })
     return result ? { ...result, values } : null
   }, null)
   const last: Values = state?.values ?? {}

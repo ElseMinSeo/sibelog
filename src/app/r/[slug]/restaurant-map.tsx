@@ -26,7 +26,10 @@ export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat:
   function draw() {
     const maps = window.kakao?.maps
     if (!maps) return setFailed(true)
+    // 키가 틀리거나 도메인이 등록되지 않으면 load가 아예 돌아오지 않는다. 10초 안에 못 그리면 실패로 본다
+    const timer = window.setTimeout(() => setFailed(true), 10_000)
     maps.load(() => {
+      window.clearTimeout(timer)
       const el = box.current
       if (!el) return
       el.replaceChildren() // 다시 그릴 때 겹치지 않게

@@ -103,7 +103,11 @@ function ReviewForm({
   onSaved,
 }: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: () => void }) {
   const [state, formAction, saving] = useActionState<SaveReviewState, FormData>(async (prev, fd) => {
-    const result = await orFailed(() => saveReview(prev, fd), "저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요.")
+    // 같은 가게 평가는 한 사람에 하나라 다시 저장해도 겹치지 않는다
+    const result = await orFailed(() => saveReview(prev, fd), {
+      lost: "연결이 끊겨 저장됐는지 확인하지 못했어요. 연결을 확인하고 다시 저장해 주세요.",
+      failed: "저장하지 못했어요. 잠시 뒤 다시 저장해 주세요.",
+    })
     if (result?.ok) onSaved()
     return result
   }, null)
@@ -118,7 +122,8 @@ function ReviewForm({
 
   // 시트를 연 시각을 서버에 기록한다 (체류 시간)
   useEffect(() => {
-    startTokenTransition(async () => setToken((await startReview(restaurant.id)) ?? ""))
+    // 받지 못해도 시트는 연다 (토큰 없이 저장한 평가는 점수에 들어가지 않는다. 연결이 끊긴 드문 경우라 그대로 둔다)
+    startTokenTransition(async () => setToken((await startReview(restaurant.id).catch(() => null)) ?? ""))
   }, [restaurant.id])
 
   const need = score === null ? null : requiredReasonPolarity(score)

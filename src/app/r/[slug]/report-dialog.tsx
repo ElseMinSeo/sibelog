@@ -37,14 +37,6 @@ export function ReportDialog({
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const [state, formAction, sending] = useActionState<ReportState, FormData>(async (prev, fd) => {
-    const result = await orFailed(() => report(prev, fd), "보내지 못했어요. 연결을 확인하고 다시 보내 주세요.")
-    if (result?.ok) {
-      toast.success("보냈어요. 운영자가 확인합니다.")
-      setOpen(false)
-    }
-    return result
-  }, null)
 
   if (!loggedIn) {
     return (
@@ -58,37 +50,66 @@ export function ReportDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className={triggerClass}>{label}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={submitKeepingInput(formAction)} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>무엇이 틀렸거나 문제인지 적어 주세요. 운영자만 봅니다.</DialogDescription>
-          </DialogHeader>
-          <input type="hidden" name="targetType" value={targetType} />
-          <input type="hidden" name="targetId" value={targetId} />
-          <label htmlFor={`reason-${targetType}-${targetId}`} className="sr-only">
-            내용
-          </label>
-          <Textarea
-            id={`reason-${targetType}-${targetId}`}
-            name="reason"
-            required
-            maxLength={500}
-            rows={4}
-            className="text-base"
-            placeholder={targetType === "restaurant" ? "예: 폐업했어요 / 주소가 바뀌었어요" : "예: 가게와 상관없는 광고예요"}
-          />
-          {state && !state.ok ? (
-            <p role="alert" className="text-sm font-medium text-destructive">
-              {state.error}
-            </p>
-          ) : null}
-          <DialogFooter>
-            <Button type="submit" size="touch" disabled={sending}>
-              {sending ? "보내는 중…" : "보내기"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <ReportForm targetType={targetType} targetId={targetId} title={title} onSent={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** 대화창 안에 두어 닫으면 함께 사라진다. 다시 열 때 지난번 오류 문구가 남지 않는다. */
+function ReportForm({
+  targetType,
+  targetId,
+  title,
+  onSent,
+}: {
+  targetType: "restaurant" | "review"
+  targetId: number
+  title: string
+  onSent: () => void
+}) {
+  const [state, formAction, sending] = useActionState<ReportState, FormData>(async (prev, fd) => {
+    const result = await orFailed(() => report(prev, fd), {
+      lost: "연결이 끊겨 보냈는지 확인하지 못했어요. 연결을 확인하고 다시 보내 주세요.",
+      failed: "보내지 못했어요. 잠시 뒤 다시 보내 주세요.",
+    })
+    if (result?.ok) {
+      toast.success("보냈어요. 운영자가 확인합니다.")
+      onSent()
+    }
+    return result
+  }, null)
+
+  return (
+    <form onSubmit={submitKeepingInput(formAction)} className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>무엇이 틀렸거나 문제인지 적어 주세요. 운영자만 봅니다.</DialogDescription>
+      </DialogHeader>
+      <input type="hidden" name="targetType" value={targetType} />
+      <input type="hidden" name="targetId" value={targetId} />
+      <label htmlFor={`reason-${targetType}-${targetId}`} className="sr-only">
+        내용
+      </label>
+      <Textarea
+        id={`reason-${targetType}-${targetId}`}
+        name="reason"
+        required
+        maxLength={500}
+        rows={4}
+        className="text-base"
+        placeholder={targetType === "restaurant" ? "예: 폐업했어요 / 주소가 바뀌었어요" : "예: 가게와 상관없는 광고예요"}
+      />
+      {state && !state.ok ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {state.error}
+        </p>
+      ) : null}
+      <DialogFooter>
+        <Button type="submit" size="touch" disabled={sending}>
+          {sending ? "보내는 중…" : "보내기"}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

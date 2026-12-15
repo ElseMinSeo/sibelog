@@ -26,7 +26,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const regions = results.length ? [] : (await browseCounts()).regions.slice(0, SUGGESTED_REGIONS)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-3xl px-4 pt-6 pb-16 md:px-6 md:pt-10">
+    <div className="mx-auto min-h-[calc(100svh-3.5rem)] max-w-3xl px-4 pt-6 pb-16 md:px-6 md:pt-10">
       <h1 className="sr-only">가게 검색</h1>
       <SearchForm defaultValue={query} autoFocus={!query} />
       {query ? (

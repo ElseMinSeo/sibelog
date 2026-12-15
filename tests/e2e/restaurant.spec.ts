@@ -178,7 +178,7 @@ test.describe("평가 남기기", () => {
     const drop = (route: Route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue())
     await page.route("**/*", drop)
     await sheet.getByRole("button", { name: "평가 저장하기" }).click()
-    await expect(sheet.getByRole("alert").filter({ hasText: "저장하지 못했어요" })).toBeVisible()
+    await expect(sheet.getByRole("alert").filter({ hasText: "저장됐는지 확인하지 못했어요" })).toBeVisible()
     await expect(sheet.getByRole("radio", { name: /^2 / })).toBeChecked()
     await page.unroute("**/*", drop)
     await sheet.getByRole("button", { name: "평가 저장하기" }).click()
