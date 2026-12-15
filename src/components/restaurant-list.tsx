@@ -6,35 +6,20 @@ import { priceBandLabel } from "@/lib/rating/format"
 import { restaurantPath } from "@/lib/url"
 
 /**
- * 가게 목록. 행선지 판처럼 줄마다 같은 칸: (순위) · 이름과 분류 · 점수.
- * ranked: 점수 높은 가게처럼 순서가 뜻을 가질 때만 앞에 순위를 단다.
+ * 가게 목록. 행선지 판처럼 줄마다 같은 칸: 이름과 분류 · 점수.
+ * 순위 번호는 달지 않는다: 평가 몇 개짜리 점수를 순위표처럼 읽게 해 쏠림을 부른다 (PRODUCT.md).
  * score=false: 모두 평가가 없는 목록 (첫 평가를 기다리는 가게)이라 점수 칸 대신 화살표.
  */
-export function RestaurantList({
-  items,
-  ranked = false,
-  score = true,
-}: {
-  items: RestaurantListItem[]
-  ranked?: boolean
-  score?: boolean
-}) {
-  const List = ranked ? "ol" : "ul"
+export function RestaurantList({ items, score = true }: { items: RestaurantListItem[]; score?: boolean }) {
   return (
-    <List className="divide-y rounded-xl border bg-card">
-      {items.map((r, i) => (
+    <ul className="divide-y rounded-xl border bg-card">
+      {items.map((r) => (
         // 눌렀을 때 바탕이 목록의 둥근 모서리를 넘지 않게 첫 줄·끝 줄만 둥글게
         <li key={r.id} className="first:*:rounded-t-xl last:*:rounded-b-xl">
           <Link
             href={restaurantPath(r.slug)}
             className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-accent"
           >
-            {ranked ? (
-              <span className="w-5 shrink-0 text-[15px] font-semibold text-muted-foreground tabular-nums">
-                {i + 1}
-                <span className="sr-only">위</span>
-              </span>
-            ) : null}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">
                 <span className="underline-draw">{r.name}</span>
@@ -57,6 +42,6 @@ export function RestaurantList({
           </Link>
         </li>
       ))}
-    </List>
+    </ul>
   )
 }

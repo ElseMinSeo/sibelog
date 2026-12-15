@@ -8,7 +8,7 @@ import { BottomTabs, HeaderNav } from "@/components/nav-links"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
-import { CONTACT_EMAIL, PUBLIC_DATA_CREDIT, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
+import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
 import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/config/theme"
 import { getUserId } from "@/lib/auth"
 import { cn } from "@/lib/utils"
@@ -67,7 +67,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </p>
               <p>점수는 맛만 반영합니다. 서비스·웨이팅·분위기는 점수가 아니라 태그로 따로 보여 줍니다.</p>
               <p>가게 점수는 유효한 평가만 모아, 평가가 적은 가게가 튀지 않도록 분류 평균 쪽으로 당겨 계산합니다.</p>
-              <p className="pt-2 text-[13px]">{PUBLIC_DATA_CREDIT}</p>
             </div>
             <nav aria-label="꼬리말 메뉴">
               <ul className="flex flex-wrap gap-x-5 md:flex-col md:gap-0">

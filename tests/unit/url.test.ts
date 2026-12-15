@@ -26,6 +26,13 @@ describe("로그인 뒤 돌아갈 주소", () => {
     expect(safeNextPath("/me?tab=1")).toBe("/me?tab=1")
   })
 
+  it("한글·빈칸이 그대로 든 경로도 이동 주소로 쓸 수 있게 바꾼다 (그대로 두면 서버 이동이 500으로 깨진다)", () => {
+    expect(safeNextPath("/r/7-연희동/review")).toBe("/r/7-%EC%97%B0%ED%9D%AC%EB%8F%99/review")
+    expect(safeNextPath("/search?q=연희동 만두")).toBe("/search?q=%EC%97%B0%ED%9D%AC%EB%8F%99%20%EB%A7%8C%EB%91%90")
+    // 이미 인코딩된 경로는 두 번 바꾸지 않는다
+    expect(safeNextPath("/r/7-%EC%97%B0/review")).toBe("/r/7-%EC%97%B0/review")
+  })
+
   it("다른 사이트로 보내는 값은 홈으로 바꾼다", () => {
     for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "", null, undefined]) {
       expect(safeNextPath(bad)).toBe("/")

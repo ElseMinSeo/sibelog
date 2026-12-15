@@ -57,7 +57,7 @@ export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen 
           ;(e.currentTarget as HTMLElement | null)?.focus()
         }}
         className={cn(
-          "flex max-h-[92dvh] flex-col gap-0 p-0 motion-reduce:animate-none md:max-w-lg",
+          "flex max-h-[92dvh] flex-col gap-0 p-0 motion-reduce:animate-none max-md:h-[92dvh] md:max-w-lg",
           // 휴대폰: 아래에서 올라오는 시트, 데스크톱: 화면 가운데 창 (SPEC §8)
           "max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:data-open:slide-in-from-bottom-8",
         )}
@@ -145,10 +145,14 @@ function ReviewForm({
         <DialogTitle className="pr-8 text-lg font-bold">{restaurant.name}</DialogTitle>
         <DialogDescription className="mt-1 text-sm">맛만 생각해서 골라 주세요. 서비스·분위기는 아래 태그로 따로 남깁니다.</DialogDescription>
 
+        {/*
+          점수 고르기가 곧 점수 읽는 법: 숫자와 뜻을 한 줄에 같이 보여 뜻을 읽고 고르게 한다 (점수 부풀리기를 막는 기준이 먼저 보이게).
+          5→0 순서라 자주 쓰는 0~2점이 아래쪽, 폰에서 엄지가 닿는 쪽에 온다.
+        */}
         <fieldset className="mt-5">
           <legend className="text-[15px] font-semibold">맛 점수</legend>
-          <div className="mt-2 grid grid-cols-6 gap-1.5">
-            {[0, 1, 2, 3, 4, 5].map((s) => (
+          <div className="mt-2 grid gap-1.5">
+            {[5, 4, 3, 2, 1, 0].map((s) => (
               <label key={s} className="relative">
                 <input
                   type="radio"
@@ -161,18 +165,19 @@ function ReviewForm({
                 />
                 <span
                   className={cn(
-                    "flex h-14 cursor-pointer items-center justify-center rounded-lg border text-xl font-bold tabular-nums transition-colors select-none",
+                    "flex h-12 cursor-pointer items-center gap-4 rounded-lg border px-4 transition-colors select-none",
                     "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
                     "peer-checked:border-score peer-checked:bg-score peer-checked:text-score-foreground peer-checked:keycap",
                   )}
                 >
-                  {s}
+                  <span className="w-4 shrink-0 text-xl font-bold tabular-nums">{s}</span>{" "}
+                  <span className="text-[15px]">{scoreLabel(s)}</span>
                 </span>
               </label>
             ))}
           </div>
-          <p aria-live="polite" className="mt-2 min-h-6 text-sm text-muted-foreground">
-            {score === null ? "숫자를 누르면 그 점수의 뜻이 나옵니다." : `${score}점: ${scoreLabel(score)}`}
+          <p aria-live="polite" className="sr-only">
+            {score === null ? "" : `${score}점: ${scoreLabel(score)}`}
           </p>
         </fieldset>
 
@@ -246,7 +251,7 @@ function ReviewForm({
         </Collapsible>
       </div>
 
-      <div className="border-t bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="border-t bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:rounded-b-xl">
         {state && !state.ok ? (
           <p role="alert" className="mb-2 text-sm font-medium text-destructive">
             {state.error}
@@ -287,7 +292,7 @@ function TagChip({
           "inline-flex h-11 items-center rounded-full border px-4 text-[15px] transition-colors select-none",
           disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted active:translate-y-px",
           "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
-          "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
+          "peer-checked:border-foreground peer-checked:bg-accent peer-checked:font-semibold",
         )}
       >
         {tag.label}
@@ -326,7 +331,10 @@ function OptionalRadios({
               className={cn(
                 "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-[15px] tabular-nums transition-colors select-none",
                 "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
-                "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
+                // "안 고름"은 처음부터 골라진 기본값이라 칠하지 않는다 (밝게 칠한 것이 고르지 않은 것이 되지 않게)
+                o.value === ""
+                  ? "peer-checked:border-input peer-checked:text-muted-foreground"
+                  : "peer-checked:border-foreground peer-checked:bg-accent peer-checked:font-semibold",
               )}
             >
               {o.label}

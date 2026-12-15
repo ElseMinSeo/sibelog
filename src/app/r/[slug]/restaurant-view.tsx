@@ -42,6 +42,7 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
   const revisit = formatPercent(r.score.revisitRate)
   const meta = [r.categories?.name, priceBandLabel(r.price_band), r.district === r.region ? r.district : `${r.district} ${r.region}`]
   const closed = r.business_status === "closed"
+  const rated = formatScore(r.score.bayesian) !== null && r.score.reviewCount > 0
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 md:px-6 md:pt-6">
@@ -60,21 +61,32 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
             </p>
           ) : null}
 
-          <section aria-label="맛 점수와 분포" className="mt-5 flex gap-5 rounded-xl bg-muted p-4">
-            <div className="w-28 shrink-0">
-              <ScoreValue score={r.score.bayesian} reviewCount={r.score.reviewCount} />
-              {revisit ? (
-                <p className="mt-4 text-sm leading-snug text-muted-foreground">
-                  다시 갈 생각
-                  <br />
-                  <span className="text-base font-bold text-foreground tabular-nums">{revisit}</span>
-                </p>
-              ) : null}
-            </div>
-            <div className="min-w-0 flex-1 self-center">
-              <DistributionBars dist={r.score.dist} label="맛 점수 분포 (유효한 평가)" />
-            </div>
-          </section>
+          {rated ? (
+            <section aria-label="맛 점수와 분포" className="mt-5 flex items-center gap-5 rounded-xl border bg-card p-4">
+              <div className="w-28 shrink-0">
+                <ScoreValue score={r.score.bayesian} reviewCount={r.score.reviewCount} />
+                {revisit ? (
+                  <p className="mt-4 text-sm leading-snug text-muted-foreground">
+                    다시 갈 생각
+                    <br />
+                    <span className="text-base font-bold text-foreground tabular-nums">{revisit}</span>
+                  </p>
+                ) : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <DistributionBars dist={r.score.dist} label="맛 점수 분포 (유효한 평가)" />
+              </div>
+            </section>
+          ) : (
+            // 평가 전 가게가 대부분이라 0으로 찬 빈 막대 대신 한 줄로 알린다.
+            // 평가는 있는데 유효한 것이 없으면 그 수를 적어, 아래 "평가 N개"와 어긋나 보이지 않게 한다.
+            <section aria-label="맛 점수" className="mt-5 rounded-xl border bg-card p-4">
+              <p className="text-xl font-bold">아직 평가 없음</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {reviews.length ? "유효한 평가 0개. 점수는 유효한 평가로만 매깁니다." : "평가가 쌓이면 맛 점수와 분포가 여기에 나옵니다."}
+              </p>
+            </section>
+          )}
 
           {counts.taste.length ? (
             <section aria-labelledby="taste-tags" className="mt-6">
@@ -112,14 +124,15 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
               defaultOpen={openReview}
             />
           )}
-          <div className="mt-2">
-            <ReportDialog targetType="restaurant" targetId={r.id} label="가게 정보 정정 요청" title="가게 정보 정정 요청" loggedIn={Boolean(userId)} />
-          </div>
-
           {/* 위치는 점수 다음 (사람들은 점수를 보러 온다) */}
-          <section aria-label="위치" className="mt-4">
+          <section aria-labelledby="location-heading" className="mt-8">
+            <h2 id="location-heading" className="text-[15px] font-semibold">
+              위치
+            </h2>
             {KAKAO_MAP_KEY && r.lat !== null && r.lng !== null ? (
-              <RestaurantMap appKey={KAKAO_MAP_KEY} lat={r.lat} lng={r.lng} name={r.name} />
+              <div className="mt-2">
+                <RestaurantMap appKey={KAKAO_MAP_KEY} lat={r.lat} lng={r.lng} name={r.name} />
+              </div>
             ) : null}
             <a
               href={kakaoMapUrl(r)}
@@ -130,7 +143,10 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
               카카오맵에서 보기<span className="sr-only"> (새 창)</span>
             </a>
           </section>
-          {r.source === "public_data" ? <p className="mt-2 text-[13px] text-muted-foreground">{PUBLIC_DATA_CREDIT}</p> : null}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 border-t pt-2">
+            {r.source === "public_data" ? <p className="py-2 text-[13px] text-muted-foreground">{PUBLIC_DATA_CREDIT}</p> : null}
+            <ReportDialog targetType="restaurant" targetId={r.id} label="가게 정보 정정 요청" title="가게 정보 정정 요청" loggedIn={Boolean(userId)} />
+          </div>
         </div>
 
         <section aria-labelledby="reviews-heading" className="mt-8 md:mt-0">
@@ -153,14 +169,14 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] leading-7 font-semibold">{scoreLabel(v.taste_score)}</p>
                     {v.review_tags.length ? (
-                      <p className="text-sm">
+                      <p className="text-sm text-muted-foreground">
                         {v.review_tags
                           .map((t) => tagLabel.get(t.tag_id))
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
                     ) : null}
-                    {v.comment ? <p className="mt-1.5 max-w-prose text-[15px] break-words">{v.comment}</p> : null}
+                    {v.comment ? <p className="mt-1 max-w-prose text-[15px] break-words">{v.comment}</p> : null}
                     <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
                       <span className="py-3">
                         {v.users?.nickname ?? "평가자"} · {formatDate(v.updated_at)}
@@ -187,7 +203,7 @@ function TagCountList({ items }: { items: { tag_id: number; label: string; count
   return (
     <ul className="mt-2 flex flex-wrap gap-1.5">
       {items.map((t) => (
-        <li key={t.tag_id} className="rounded-full border px-3 py-1 text-sm">
+        <li key={t.tag_id} className="rounded-md bg-accent px-2.5 py-1 text-sm">
           {t.label} <span className="text-muted-foreground tabular-nums">{t.count}</span>
         </li>
       ))}

@@ -29,7 +29,7 @@ export function RegionTiles({ items }: { items: BrowseCount[] }) {
       {items.map((r) => (
         <li key={`${r.district}-${r.name}`}>
           <Link href={searchHref(regionQuery(r))} className={cn(tile, "min-h-24 flex-col justify-between gap-3 p-4 md:min-h-28 md:p-5")}>
-            <span className="text-xl leading-tight font-bold tracking-tight md:text-[28px]">{r.name}</span>
+            <span className="text-lg leading-tight font-bold tracking-tight md:text-xl">{r.name}</span>
             <span className="flex items-center justify-between gap-2 text-[15px] text-muted-foreground">
               <span>
                 가게 <span className="font-semibold text-foreground tabular-nums">{count.format(r.count)}</span>곳

@@ -16,6 +16,12 @@ function items(loggedIn: boolean): Item[] {
   ]
 }
 
+/** 로그인 링크는 지금 보던 화면으로 돌아오게 next를 붙인다 (홈·로그인 화면에서는 붙이지 않는다). */
+function linkHref(href: string, pathname: string) {
+  if (href !== "/login" || pathname === "/" || pathname.startsWith("/login")) return href
+  return `/login?next=${encodeURIComponent(pathname)}`
+}
+
 function isCurrent(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
 }
@@ -30,7 +36,7 @@ export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
         .map((it) => (
           <li key={it.href}>
             <Link
-              href={it.href}
+              href={linkHref(it.href, pathname)}
               aria-current={isCurrent(pathname, it.href) ? "page" : undefined}
               className="inline-flex h-11 items-center rounded-md px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px aria-[current=page]:text-foreground"
             >
@@ -63,7 +69,7 @@ export function BottomTabs({ loggedIn }: { loggedIn: boolean }) {
             return (
               <li key={it.href}>
                 <Link
-                  href={it.href}
+                  href={linkHref(it.href, pathname)}
                   aria-current={current ? "page" : undefined}
                   className="group flex h-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted-foreground transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:text-foreground"
                 >

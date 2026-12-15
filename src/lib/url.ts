@@ -21,7 +21,8 @@ export function safeDecode(s: string): string {
 /** 로그인 뒤 돌아갈 곳. 우리 사이트 안의 경로만 허용한다 (다른 사이트로 보내는 공격 막기). */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/"
-  return next
+  // 이동 주소(헤더)에는 ASCII만 들어간다. 한글·빈칸만 인코딩하고 이미 인코딩된 %XX는 그대로 둔다.
+  return next.replace(/[^\x21-\x7E]/gu, (c) => encodeURIComponent(c))
 }
 
 /** 운영자 화면: "42", "/r/42-…", "https://…/r/42-…/review" 어느 것이든 가게 id로. */

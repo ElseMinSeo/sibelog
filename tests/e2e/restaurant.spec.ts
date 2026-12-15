@@ -68,7 +68,7 @@ test.describe("평가 남기기", () => {
     await expect(save).toBeDisabled()
 
     await pickScore(sheet, 0)
-    await expect(sheet.getByText("0점: 다시 갈 일은 없다")).toBeVisible()
+    await expect(sheet.getByRole("radio", { name: "0 다시 갈 일은 없다" })).toBeChecked()
     await expect(sheet.getByRole("group", { name: "0점을 준 이유 (하나 이상)" })).toBeVisible()
     await expect(save).toBeDisabled() // 이유 없이는 저장 잠금
 
