@@ -5,6 +5,7 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 import { BrandMark } from "@/components/brand-mark"
 import { BottomTabs, HeaderNav, HereLink } from "@/components/nav-links"
+import { ServiceWorker } from "@/components/service-worker"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <BottomTabs loggedIn={Boolean(userId)} />
         <Toaster position="top-center" />
+        <ServiceWorker />
       </body>
     </html>
   )
