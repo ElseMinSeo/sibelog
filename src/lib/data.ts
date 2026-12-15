@@ -161,7 +161,7 @@ export type BrowseCount = { district: string | null; name: string; count: number
 
 /**
  * 홈 "동네로 찾기"·"종류로 찾기": 영업 중인 가게 수. 동네는 많은 순, 종류는 정해 둔 순서.
- * 홈의 첫 화면 숫자와 아래 목록이 같은 값을 쓰므로 한 요청 안에서는 한 번만 읽는다.
+ * 홈은 이 값으로 "영업 중인 가게 N곳"과 두 목록을 함께 그린다. 한 요청 안에서 여러 번 불러도 한 번만 읽는다.
  */
 export const browseCounts = cache(async () => {
   const supabase = await createClient()

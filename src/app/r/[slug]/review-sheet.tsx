@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState, useTransition } from "react"
-import { ChevronDownIcon } from "lucide-react"
+import { Check, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -292,9 +292,11 @@ function TagChip({
           "inline-flex h-11 items-center rounded-full border px-4 text-[15px] transition-colors select-none",
           disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted active:translate-y-px",
           "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
-          "peer-checked:border-foreground peer-checked:bg-accent peer-checked:font-semibold",
+          // 고른 태그는 테두리·채움·굵기에 체크 표시까지 붙여, 색을 못 가려도 알 수 있게 한다
+          "peer-checked:border-foreground peer-checked:bg-accent peer-checked:pl-3 peer-checked:font-semibold peer-checked:[&>svg]:block",
         )}
       >
+        <Check aria-hidden strokeWidth={2.4} className="mr-1 hidden size-4" />
         {tag.label}
       </span>
     </label>
@@ -331,9 +333,9 @@ function OptionalRadios({
               className={cn(
                 "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-[15px] tabular-nums transition-colors select-none",
                 "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
-                // "안 고름"은 처음부터 골라진 기본값이라 칠하지 않는다 (밝게 칠한 것이 고르지 않은 것이 되지 않게)
+                // "안 고름"은 처음부터 골라진 기본값이라 채우지 않고 테두리로만 골랐음을 보인다 (채운 것이 "고르지 않음"이 되지 않게)
                 o.value === ""
-                  ? "peer-checked:border-input peer-checked:text-muted-foreground"
+                  ? "text-muted-foreground peer-checked:border-foreground peer-checked:text-foreground"
                   : "peer-checked:border-foreground peer-checked:bg-accent peer-checked:font-semibold",
               )}
             >

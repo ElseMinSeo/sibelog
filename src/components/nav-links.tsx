@@ -2,7 +2,7 @@
 
 import { House, LogIn, Search, SquarePlus, UserRound } from "lucide-react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 type Item = { href: string; label: string; icon: typeof House }
@@ -16,10 +16,26 @@ function items(loggedIn: boolean): Item[] {
   ]
 }
 
-/** 로그인 링크는 지금 보던 화면으로 돌아오게 next를 붙인다 (홈·로그인 화면에서는 붙이지 않는다). */
-function linkHref(href: string, pathname: string) {
-  if (href !== "/login" || pathname === "/" || pathname.startsWith("/login")) return href
-  return `/login?next=${encodeURIComponent(pathname)}`
+/** 로그인 링크는 지금 보던 화면(검색어 포함)으로 돌아오게 next를 붙인다 (홈·로그인 화면에서는 붙이지 않는다). */
+function linkHref(href: string, here: string) {
+  if (href !== "/login" || here === "/" || here.startsWith("/login")) return href
+  return `/login?next=${encodeURIComponent(here)}`
+}
+
+/** 지금 주소: 경로 + 검색어. 로그인 뒤 돌아올 곳으로 쓴다. */
+function useHere() {
+  const pathname = usePathname()
+  const query = useSearchParams().toString()
+  return query ? `${pathname}?${query}` : pathname
+}
+
+/** 꼬리말처럼 서버 컴포넌트 안의 링크도 로그인이면 next를 붙이도록 감싼 것. */
+export function HereLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  return (
+    <Link href={linkHref(href, useHere())} className={className}>
+      {children}
+    </Link>
+  )
 }
 
 function isCurrent(pathname: string, href: string) {
@@ -29,6 +45,7 @@ function isCurrent(pathname: string, href: string) {
 /** 데스크톱 머리말 메뉴 (폰에서는 아래 탭 막대가 대신한다). 홈은 마크가 맡고, 검색은 가게 상세에서도 바로 가게 둔다. */
 export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
   const pathname = usePathname()
+  const here = useHere()
   return (
     <ul className="hidden items-center gap-1 md:flex">
       {items(loggedIn)
@@ -36,7 +53,7 @@ export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
         .map((it) => (
           <li key={it.href}>
             <Link
-              href={linkHref(it.href, pathname)}
+              href={linkHref(it.href, here)}
               aria-current={isCurrent(pathname, it.href) ? "page" : undefined}
               className="inline-flex h-11 items-center rounded-md px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px aria-[current=page]:text-foreground"
             >
@@ -54,6 +71,7 @@ export function HeaderNav({ loggedIn }: { loggedIn: boolean }) {
  */
 export function BottomTabs({ loggedIn }: { loggedIn: boolean }) {
   const pathname = usePathname()
+  const here = useHere()
   return (
     <>
       <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
@@ -69,7 +87,7 @@ export function BottomTabs({ loggedIn }: { loggedIn: boolean }) {
             return (
               <li key={it.href}>
                 <Link
-                  href={linkHref(it.href, pathname)}
+                  href={linkHref(it.href, here)}
                   aria-current={current ? "page" : undefined}
                   className="group flex h-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted-foreground transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:text-foreground"
                 >

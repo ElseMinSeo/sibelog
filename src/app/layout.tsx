@@ -4,7 +4,7 @@ import Link from "next/link"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 import { BrandMark } from "@/components/brand-mark"
-import { BottomTabs, HeaderNav } from "@/components/nav-links"
+import { BottomTabs, HeaderNav, HereLink } from "@/components/nav-links"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
@@ -73,7 +73,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 <FooterLink href="/search">가게 찾기</FooterLink>
                 <FooterLink href="/add">가게 등록하기</FooterLink>
                 <FooterLink href={userId ? "/me" : "/login"}>{userId ? "내 평가" : "로그인"}</FooterLink>
-                {CONTACT_EMAIL ? <FooterLink href={`mailto:${CONTACT_EMAIL}`}>가게 정보 정정·문의</FooterLink> : null}
+                {CONTACT_EMAIL ? (
+                  <FooterLink href={`mailto:${CONTACT_EMAIL}`}>
+                    가게 정보 정정·문의 <span className="ml-1 text-foreground/80">{CONTACT_EMAIL}</span>
+                  </FooterLink>
+                ) : null}
               </ul>
             </nav>
           </div>
@@ -95,9 +99,9 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
           {children}
         </a>
       ) : (
-        <Link href={href} className={className}>
+        <HereLink href={href} className={className}>
           {children}
-        </Link>
+        </HereLink>
       )}
     </li>
   )
