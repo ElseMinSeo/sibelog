@@ -19,24 +19,24 @@ export function searchHref(q: string) {
 const tile =
   "lift group flex rounded-xl border bg-card transition-colors hover:border-input hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 
-/** 큰 타일: 이름 위, 가게 수 아래. 폰 2열, 데스크톱 3열. */
+/**
+ * 큰 타일: 행선지 판처럼 동네 이름이 크게, 가게 수는 그 아래 작게. 폰 2열, 데스크톱 3열.
+ * (숫자를 크게 두면 대시보드 지표처럼 읽혀서 이름을 앞세운다)
+ */
 export function RegionTiles({ items }: { items: BrowseCount[] }) {
   return (
     <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3">
       {items.map((r) => (
         <li key={`${r.district}-${r.name}`}>
-          <Link href={searchHref(regionQuery(r))} className={cn(tile, "min-h-24 flex-col justify-between p-4 md:min-h-32 md:p-5")}>
-            <span className="text-lg leading-snug font-semibold md:text-xl">{r.name}</span>
-            <span className="flex items-end justify-between gap-2">
-              <span className="text-[15px] text-muted-foreground">
-                <span className="text-2xl leading-none font-bold tracking-tight text-foreground tabular-nums md:text-[28px]">
-                  {count.format(r.count)}
-                </span>
-                <span className="ml-0.5">곳</span>
+          <Link href={searchHref(regionQuery(r))} className={cn(tile, "min-h-24 flex-col justify-between gap-3 p-4 md:min-h-28 md:p-5")}>
+            <span className="text-[22px] leading-tight font-bold tracking-tight md:text-[26px]">{r.name}</span>
+            <span className="flex items-center justify-between gap-2 text-[15px] text-muted-foreground">
+              <span>
+                가게 <span className="font-semibold text-foreground tabular-nums">{count.format(r.count)}</span>곳
               </span>
               <ArrowRight
                 aria-hidden
-                className="mb-0.5 size-5 text-muted-foreground transition-transform duration-200 ease-out-soft group-hover:translate-x-1 motion-reduce:transition-none"
+                className="size-5 transition-transform duration-200 ease-out-soft group-hover:translate-x-1 motion-reduce:transition-none"
               />
             </span>
           </Link>
@@ -74,10 +74,9 @@ export function CategoryTiles({ items }: { items: BrowseCount[] }) {
       {items.map((c) => (
         <li key={c.name} className="w-32 shrink-0 snap-start md:w-36 lg:w-auto">
           <Link href={searchHref(c.name)} className={cn(tile, "h-full min-h-24 flex-col justify-between p-4")}>
-            <span className="text-[17px] leading-snug font-semibold">{c.name}</span>
+            <span className="text-lg leading-snug font-bold tracking-tight">{c.name}</span>
             <span className="mt-3 text-sm text-muted-foreground">
-              <span className="text-lg font-bold text-foreground tabular-nums">{count.format(c.count)}</span>
-              <span className="ml-0.5">곳</span>
+              <span className="font-semibold text-foreground tabular-nums">{count.format(c.count)}</span>곳
             </span>
           </Link>
         </li>

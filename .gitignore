@@ -45,3 +45,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# impeccable live 모드가 만드는 임시 파일
+/.impeccable/live/

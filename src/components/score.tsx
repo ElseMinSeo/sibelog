@@ -1,42 +1,49 @@
 import { distributionRows, formatScore, showCountNextToScore } from "@/lib/rating/format"
 
 /**
- * 가게 점수 (강조색은 점수에만, SPEC §9). 평가가 없으면 "아직 평가 없음".
- * 큰 점수는 밤 테마에서 버스 행선지 LED처럼 살짝 번진다. 낮에는 번짐이 얼룩처럼 보여서 뺀다.
+ * 가게 상세의 큰 점수 (강조색은 점수에만, SPEC §9). 평가가 없으면 "아직 평가 없음".
+ * 밤 테마에서는 버스 행선지 LED처럼 살짝 번진다. 낮에는 번짐이 얼룩처럼 보여서 뺀다.
  */
-export function ScoreValue({
-  score,
-  reviewCount,
-  size = "sm",
-}: {
-  score: number | string | null
-  reviewCount: number
-  size?: "sm" | "lg"
-}) {
+export function ScoreValue({ score, reviewCount }: { score: number | string | null; reviewCount: number }) {
   const text = formatScore(score)
   if (text === null || reviewCount === 0) {
     return <span className="text-sm text-muted-foreground">아직 평가 없음</span>
   }
-  if (size === "lg") {
-    return (
-      <div>
-        <p className="text-[40px] leading-none font-bold tracking-tight text-score tabular-nums dark:[text-shadow:0_0_24px_color-mix(in_oklab,var(--score)_45%,transparent)]">
-          <span className="sr-only">맛 점수 </span>
-          {text}
-        </p>
-        <p className="mt-1.5 text-sm text-muted-foreground">유효한 평가 {reviewCount}개</p>
-      </div>
-    )
-  }
   return (
-    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-lg font-bold text-score tabular-nums dark:[text-shadow:0_0_12px_color-mix(in_oklab,var(--score)_35%,transparent)]">
+    <div>
+      <p className="text-[40px] leading-none font-bold tracking-tight text-score tabular-nums dark:[text-shadow:0_0_24px_color-mix(in_oklab,var(--score)_45%,transparent)]">
         <span className="sr-only">맛 점수 </span>
         {text}
-      </span>
-      {showCountNextToScore(reviewCount) ? (
-        <span className="text-[13px] text-muted-foreground">평가 {reviewCount}개</span>
-      ) : null}
+      </p>
+      <p className="mt-1.5 text-sm text-muted-foreground">유효한 평가 {reviewCount}개</p>
+    </div>
+  )
+}
+
+/**
+ * 목록 행의 점수 칸. 폭을 고정하고 오른쪽에 맞춰서, 줄마다 점수가 행선지 판의 시간 칸처럼 한 세로줄에 선다.
+ * 위는 점수, 아래는 평가 수(적을 때만, SPEC §9). 평가가 없으면 작은 글씨 하나만 둬서 긴 목록이 시끄럽지 않게.
+ */
+export function ScoreCell({ score, reviewCount }: { score: number | string | null; reviewCount: number }) {
+  const text = formatScore(score)
+  const rated = text !== null && reviewCount > 0
+  return (
+    <span className="flex w-[4.5rem] shrink-0 flex-col items-end text-right leading-snug">
+      {rated ? (
+        <>
+          <span className="text-lg font-bold text-score tabular-nums dark:[text-shadow:0_0_12px_color-mix(in_oklab,var(--score)_35%,transparent)]">
+            <span className="sr-only">맛 점수 </span>
+            {text}
+          </span>
+          {showCountNextToScore(reviewCount) ? (
+            <span className="text-[13px] text-muted-foreground tabular-nums">평가 {reviewCount}개</span>
+          ) : null}
+        </>
+      ) : (
+        <span className="text-[13px] text-muted-foreground">
+          <span className="sr-only">아직 </span>평가 없음
+        </span>
+      )}
     </span>
   )
 }

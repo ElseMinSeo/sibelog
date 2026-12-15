@@ -18,17 +18,21 @@ const BIG_REGIONS = 6
 export default function HomePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5 pb-16 md:px-6 md:pt-8">
-      <section className="pt-3 md:rounded-2xl md:border md:bg-card md:px-10 md:py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-center lg:gap-14 lg:px-14 lg:py-14">
+      {/* 첫 화면: 글과 검색은 바탕 위에, 상자는 점수 읽는 법(행선지 판) 하나에만 */}
+      <section className="pt-3 md:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:gap-16 lg:pt-10">
         <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-tight text-balance md:text-[34px] lg:text-[38px]">
+          <h1 className="text-[26px] leading-tight font-bold tracking-tight text-balance md:text-[36px] lg:text-[44px]">
             맛 하나만 0~5점으로 매기는 식당 평가
           </h1>
-          <p className="mt-3 max-w-prose text-[15px] text-muted-foreground md:text-base">
+          <p className="mt-3 max-w-prose text-[15px] text-muted-foreground md:mt-4 md:text-[17px]">
             서비스·분위기는 빼고 맛만 봅니다. 대부분의 가게는 0~2점이고, 3점부터는 일부러 찾아갈 만한 곳입니다.
           </p>
-          <div className="mt-6 max-w-3xl md:mt-8">
+          <div className="mt-6 max-w-2xl md:mt-8">
             <SearchForm />
           </div>
+          <Suspense fallback={<p aria-hidden className="mt-3 h-[22px]" />}>
+            <StoreCount />
+          </Suspense>
         </div>
         <ScoreScale />
       </section>
@@ -96,7 +100,7 @@ async function Browse() {
         <section aria-labelledby="top-heading">
           <SectionHead id="top-heading" title="점수 높은 가게" />
           {top.length ? (
-            <RestaurantList items={top} />
+            <RestaurantList items={top} ranked />
           ) : (
             <p className="rounded-xl border border-dashed px-4 py-6 text-center text-[15px] text-muted-foreground">
               아직 평가가 없습니다. 아는 가게를 찾아 첫 평가를 남겨 주세요.
@@ -107,7 +111,7 @@ async function Browse() {
         <section aria-labelledby="unrated-heading">
           <SectionHead id="unrated-heading" title="첫 평가를 기다리는 가게" />
           {unrated.length ? (
-            <RestaurantList items={unrated} />
+            <RestaurantList items={unrated} score={false} />
           ) : (
             <p className="text-[15px] text-muted-foreground">평가 없는 가게가 없습니다.</p>
           )}
@@ -126,23 +130,39 @@ async function Browse() {
   )
 }
 
-/** 넓은 화면의 검색 면 오른쪽: 점수 0~5의 뜻. 점수 숫자만 강조색 (평가 화면의 문구와 같다). */
+/** 검색 밑의 사실 한 줄: 지금 찾을 수 있는 가게 수 (영업 중, 동네별 수의 합). */
+async function StoreCount() {
+  const { regions } = await browseCounts()
+  const total = regions.reduce((sum, r) => sum + r.count, 0)
+  if (!total) return null
+  return (
+    <p className="mt-3 text-[15px] text-muted-foreground">
+      지금 영업 중인 가게 <span className="font-semibold text-foreground tabular-nums">{new Intl.NumberFormat("ko-KR").format(total)}</span>곳을
+      찾을 수 있습니다.
+    </p>
+  )
+}
+
+/**
+ * 넓은 화면의 첫 화면 오른쪽: 점수 0~5의 뜻을 정류장 행선지 판처럼. 점수 숫자만 강조색 (평가 화면의 문구와 같다).
+ * 첫 화면에서 상자는 이것 하나다.
+ */
 function ScoreScale() {
   return (
-    <section aria-labelledby="scale-heading" className="hidden lg:block">
+    <section aria-labelledby="scale-heading" className="hidden rounded-xl border bg-card px-5 pt-4 pb-2 lg:block">
       <h2 id="scale-heading" className="text-[15px] font-semibold">
         점수 읽는 법
       </h2>
-      <dl className="mt-3 divide-y border-y">
+      <dl className="mt-2 divide-y">
         {SCORE_LABELS.map((label, score) => ({ label, score }))
           .reverse()
           .map(({ label, score }) => (
-            <div key={score} className="flex items-baseline gap-3 py-2">
-              <dt className="w-5 shrink-0 text-lg font-bold text-score tabular-nums dark:[text-shadow:0_0_12px_color-mix(in_oklab,var(--score)_35%,transparent)]">
+            <div key={score} className="flex items-center gap-4 py-2.5">
+              <dt className="w-5 shrink-0 text-2xl leading-none font-bold text-score tabular-nums dark:[text-shadow:0_0_14px_color-mix(in_oklab,var(--score)_40%,transparent)]">
                 {score}
                 <span className="sr-only">점</span>
               </dt>
-              <dd className="text-sm text-muted-foreground">{label}</dd>
+              <dd className="text-[15px] leading-snug">{label}</dd>
             </div>
           ))}
       </dl>
@@ -150,9 +170,10 @@ function ScoreScale() {
   )
 }
 
+/** 구획 제목: 위에 1px 선을 그어 정류장 안내판처럼 칸을 나눈다. */
 function SectionHead({ id, title, note }: { id: string; title: string; note?: string | null }) {
   return (
-    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-4">
       <h2 id={id} className="text-xl font-bold tracking-tight">
         {title}
       </h2>

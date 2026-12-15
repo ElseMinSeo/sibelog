@@ -159,8 +159,11 @@ export type RestaurantListItem = Awaited<ReturnType<typeof topRestaurants>>[numb
 
 export type BrowseCount = { district: string | null; name: string; count: number }
 
-/** 홈 "동네로 찾기"·"종류로 찾기": 영업 중인 가게 수. 동네는 많은 순, 종류는 정해 둔 순서. */
-export async function browseCounts() {
+/**
+ * 홈 "동네로 찾기"·"종류로 찾기": 영업 중인 가게 수. 동네는 많은 순, 종류는 정해 둔 순서.
+ * 홈의 첫 화면 숫자와 아래 목록이 같은 값을 쓰므로 한 요청 안에서는 한 번만 읽는다.
+ */
+export const browseCounts = cache(async () => {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("browse_counts")
@@ -172,4 +175,4 @@ export async function browseCounts() {
   const pick = (kind: string): BrowseCount[] =>
     data.filter((r) => r.kind === kind).map((r) => ({ district: r.district, name: r.name ?? "", count: r.restaurant_count ?? 0 }))
   return { regions: pick("region"), categories: pick("category") }
-}
+})

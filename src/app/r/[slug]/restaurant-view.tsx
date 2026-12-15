@@ -62,7 +62,7 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
 
           <section aria-label="맛 점수와 분포" className="mt-5 flex gap-5 rounded-xl bg-muted p-4">
             <div className="w-28 shrink-0">
-              <ScoreValue score={r.score.bayesian} reviewCount={r.score.reviewCount} size="lg" />
+              <ScoreValue score={r.score.bayesian} reviewCount={r.score.reviewCount} />
               {revisit ? (
                 <p className="mt-4 text-sm leading-snug text-muted-foreground">
                   다시 갈 생각

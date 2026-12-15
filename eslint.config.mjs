@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 저장소에 같이 넣어 둔 스킬의 스크립트 (우리 코드가 아님)
+    ".claude/**",
   ]),
 ]);
 
