@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { createRestaurant, pathOf, tag } from "./helpers"
+import { admin, categoryId, createRestaurant, E2E_MARK, pathOf, tag } from "./helpers"
 
 // 앱 껍데기와 홈 포털 (2026-12-11 리디자인): 동네·종류별 가게 수, 아래 탭 막대, 뒤로·공유, 빈 결과 동네 추천, PWA
 
@@ -19,6 +19,30 @@ test("홈: 동네별 가게 수가 DB에서 나오고, 누르면 그 동네로 �
   await expect(page).toHaveURL(/\/search\?q=/)
   await expect(page.getByRole("searchbox")).toHaveValue(`마포구 ${region}`)
   await expect(page.getByRole("link", { name: new RegExp(`동네국밥${t}`) })).toBeVisible()
+})
+
+test("검색 결과가 50곳을 넘으면 '더 보기'로 이어 본다", async ({ page }) => {
+  const t = tag()
+  const cat = await categoryId("만두")
+  const rows = Array.from({ length: 51 }, (_, i) => ({
+    name: `더보기집${t}-${String(i).padStart(2, "0")}`,
+    address: `서울 마포구 망원동 ${i} ${E2E_MARK}`,
+    district: "마포구",
+    region: "망원동",
+    category_id: cat,
+    price_band: 2,
+  }))
+  const { error } = await admin.from("restaurants").insert(rows)
+  if (error) throw error
+
+  await page.goto(`/search?q=${encodeURIComponent(`더보기집${t}`)}`)
+  await expect(page.getByRole("heading", { name: /검색 결과 51곳/ })).toBeVisible()
+  const items = page.getByRole("link", { name: new RegExp(`더보기집${t}`) })
+  await expect(items).toHaveCount(50)
+  await page.getByRole("link", { name: "1곳 더 보기" }).click()
+  await expect(page).toHaveURL(/page=2/)
+  await expect(items).toHaveCount(51)
+  await expect(page.getByRole("link", { name: /더 보기$/ })).toHaveCount(0)
 })
 
 test("검색 결과가 없으면 동네를 골라 다시 찾게 한다", async ({ page }) => {

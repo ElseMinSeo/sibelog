@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { DistributionBars, ScoreValue } from "@/components/score"
 import { getUserId } from "@/lib/auth"
-import { getMyReview, getReviews, getTagCounts, getTags, type RestaurantDetail } from "@/lib/data"
+import { getMyReview, getReviews, getTagCounts, getTags, REVIEW_MAX_PAGES, REVIEW_PAGE, type RestaurantDetail } from "@/lib/data"
+import { MoreLink } from "@/components/more-link"
 import { formatDate, formatPercent, formatScore, priceBandLabel, scoreLabel } from "@/lib/rating/format"
 import { splitTagCounts, tagsForRestaurant } from "@/lib/rating/tags"
 import { kakaoMapUrl, restaurantPath } from "@/lib/url"
@@ -27,10 +28,18 @@ export function restaurantMetadata(r: RestaurantDetail, opts: { index: boolean }
   }
 }
 
-export async function RestaurantView({ restaurant: r, openReview }: { restaurant: RestaurantDetail; openReview: boolean }) {
+export async function RestaurantView({
+  restaurant: r,
+  openReview,
+  reviewPages = 1,
+}: {
+  restaurant: RestaurantDetail
+  openReview: boolean
+  reviewPages?: number
+}) {
   const userId = await getUserId()
-  const [reviews, tagCounts, allTags, myReview] = await Promise.all([
-    getReviews(r.id),
+  const [{ rows: reviews, total: reviewTotal }, tagCounts, allTags, myReview] = await Promise.all([
+    getReviews(r.id, reviewPages),
     getTagCounts(r.id),
     getTags(),
     userId ? getMyReview(userId, r.id) : Promise.resolve(null),
@@ -151,7 +160,7 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
 
         <section aria-labelledby="reviews-heading" className="mt-8 md:mt-0">
           <h2 id="reviews-heading" className="text-lg font-bold">
-            평가 {reviews.length}개
+            평가 <span className="tabular-nums">{reviewTotal.toLocaleString("ko-KR")}</span>개
           </h2>
           {reviews.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed px-4 py-8 text-center text-[15px] text-muted-foreground">
@@ -197,6 +206,18 @@ export async function RestaurantView({ restaurant: r, openReview }: { restaurant
                 </li>
               ))}
             </ul>
+          )}
+          {/* 평가 시트가 열린 화면(/review)에서는 숨긴다: 누르면 시트가 닫히고 쓰던 내용이 사라진다 */}
+          {openReview ? null : (
+            <MoreLink
+              href={`${path}?reviews=${reviewPages + 1}`}
+              shown={reviews.length}
+              total={reviewTotal}
+              step={REVIEW_PAGE}
+              unit="개"
+              atMax={reviewPages >= REVIEW_MAX_PAGES}
+              narrowHint="최근 평가를 여기까지 보여 줍니다."
+            />
           )}
         </section>
       </div>

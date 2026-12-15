@@ -55,19 +55,25 @@ export async function getSlugById(id: number) {
   return data?.slug ?? null
 }
 
-const REVIEW_LIST_LIMIT = 50 // shortcut: 최근 50개만. 평가가 많아지면 "더 보기"를 붙인다.
+/** 가게 화면 평가 목록: 한 번에 50개, "더 보기"마다 50개씩 (최대 20번, 1,000개). */
+export const REVIEW_PAGE = 50
+export const REVIEW_MAX_PAGES = 20
 
-export async function getReviews(restaurantId: number) {
+/** 최근 평가 pages×50개와, 목록에 보일 평가 전체 수. */
+export async function getReviews(restaurantId: number, pages = 1) {
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const { data, count, error } = await supabase
     .from("reviews")
-    .select("id, user_id, taste_score, comment, revisit_intent, created_at, updated_at, users(nickname), review_tags(tag_id)")
+    .select("id, user_id, taste_score, comment, revisit_intent, created_at, updated_at, users(nickname), review_tags(tag_id)", {
+      count: "exact",
+    })
     .eq("restaurant_id", restaurantId)
     .eq("is_hidden", false)
     .order("updated_at", { ascending: false })
-    .limit(REVIEW_LIST_LIMIT)
+    .order("id", { ascending: false }) // 같은 시각이면 순서가 매번 같게 (더 보기 때 겹치거나 빠지지 않게)
+    .limit(REVIEW_PAGE * pages)
   if (error) throw error
-  return data
+  return { rows: data, total: count ?? data.length }
 }
 
 export async function getTagCounts(restaurantId: number): Promise<TagCount[]> {
@@ -97,18 +103,21 @@ const LIST_COLUMNS = "id, slug, name, region, district, category_name, price_ban
  */
 export const SEARCH_LIMIT = 50
 
-export async function searchRestaurants(query: string) {
+/** 검색: 한 번에 50곳, "더 보기"마다 50곳씩 (최대 40번, 2,000곳). */
+export const SEARCH_MAX_PAGES = 40
+
+export async function searchRestaurants(query: string, pages = 1) {
   // PostgREST 필터 문법에 쓰이는 글자(쉼표, 괄호, 별표 등)와 LIKE 와일드카드는 뺀다
   const words = query
     .replace(/[%_,()*\\:."'`]/g, " ")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 4)
-  if (words.length === 0) return []
+  if (words.length === 0) return { rows: [], total: 0 }
 
   const categories = await getCategories()
   const supabase = await createClient()
-  let q = supabase.from("restaurant_list").select(LIST_COLUMNS)
+  let q = supabase.from("restaurant_list").select(LIST_COLUMNS, { count: "exact" })
   for (const w of words) {
     const catIds = categories.filter((c) => c.name.includes(w)).map((c) => c.id)
     const childIds = categories.filter((c) => c.parent_id !== null && catIds.includes(c.parent_id)).map((c) => c.id)
@@ -117,13 +126,14 @@ export async function searchRestaurants(query: string) {
     if (ids.length) ors.push(`category_id.in.(${ids.join(",")})`)
     q = q.or(ors.join(","))
   }
-  const { data, error } = await q
+  const { data, count, error } = await q
     .order("business_status", { ascending: false }) // 'open' > 'closed'
     .order("bayesian_score", { ascending: false, nullsFirst: false })
     .order("review_count", { ascending: false })
-    .limit(SEARCH_LIMIT)
+    .order("id") // 점수가 같으면(평가 없는 가게 대부분) 순서가 매번 같게
+    .limit(SEARCH_LIMIT * pages)
   if (error) throw error
-  return data
+  return { rows: data, total: count ?? data.length }
 }
 
 /** 홈: 점수 순 (돈은 순서에 닿지 않는다, SPEC §12). */

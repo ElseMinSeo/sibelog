@@ -54,6 +54,22 @@ test.describe("가게 상세 (로그인 없이)", () => {
   })
 })
 
+test("평가가 50개를 넘으면 '더 보기'로 이어 본다 @desktop", async ({ page }) => {
+  const t = tag()
+  const r = await createRestaurant({ name: `평가많은집${t}`, address: "서울 마포구 망원동 4", district: "마포구", region: "망원동", category: "만두" })
+  const reason = await tagId("간이 센 편")
+  const users = await Promise.all(Array.from({ length: 51 }, () => createUser()))
+  for (const [i, u] of users.entries()) await addReview(u.id, r.id, 1, [reason], `한줄${t}-${i}`)
+
+  await page.goto(pathOf(r.slug))
+  await expect(page.getByRole("heading", { name: "평가 51개" })).toBeVisible()
+  const comments = page.getByText(new RegExp(`^한줄${t}-`))
+  await expect(comments).toHaveCount(50)
+  await page.getByRole("link", { name: "1개 더 보기" }).click()
+  await expect(page).toHaveURL(/reviews=2/)
+  await expect(comments).toHaveCount(51)
+})
+
 test.describe("평가 남기기", () => {
   test("10분에 20곳을 넘게 저장하면 잠시 막는다. 이미 남긴 가게를 고치는 것은 막지 않는다 @desktop", async ({ page, context }) => {
     const t = tag()
