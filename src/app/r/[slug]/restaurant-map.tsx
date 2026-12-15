@@ -17,7 +17,8 @@ declare global {
   }
 }
 
-/** 가게 위치 지도 (SPEC §7-1). 키나 좌표가 없으면 부르는 쪽에서 그리지 않는다. 불러오지 못하면 조용히 숨는다. */
+/** 가게 위치 지도 (SPEC §7-1). 키나 좌표가 없으면 부르는 쪽에서 그리지 않는다.
+ * 불러오지 못하면 같은 크기 상자에 한 줄만 남긴다. 상자를 없애면 아래 내용이 한꺼번에 올라와 화면이 튄다. */
 export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat: number; lng: number; name: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
@@ -35,7 +36,9 @@ export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat:
     })
   }
 
-  if (failed) return null
+  if (failed) {
+    return <p className="flex h-44 w-full items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">지도를 불러오지 못했습니다</p>
+  }
   return (
     <>
       <Script
