@@ -9,7 +9,7 @@
 | `PRODUCT.md` | 누구를 위해, 어떤 장면에서, 무엇이 다른지 |
 | `DESIGN.md` | 디자인 요약 지도 (값과 규칙). 자세한 설명은 `.impeccable/design-full.md`, 컴포넌트 견본·움직임 값은 `.impeccable/design.json` |
 | `progress.md` | 된 것, 확인한 것, 남은 일 |
-| `.claude/` | impeccable 디자인 스킬(4.13.11)과 보조 에이전트 5개, 디자인 검사 hook (`settings.json`). 화면 파일을 고치면 Claude Code가 자동으로 검사한다. 끄기: `.claude/skills/impeccable/scripts/impeccable hooks off` |
+| `.claude/` | impeccable 디자인 스킬(4.13.11)과 보조 에이전트 5개, 디자인 검사 hook (`settings.json`). overnight 스킬: "자러갈게"로 밤샘 개발을 맡기면 작업 브랜치 push까지 하고 오전 9시에 보고한다 (기록은 `docs/overnight/`). 화면 파일을 고치면 Claude Code가 자동으로 검사한다. 끄기: `.claude/skills/impeccable/scripts/impeccable hooks off` |
 | `src/config/rating.ts` | 튜닝 숫자 (C, 최소 체류 시간, 태그 수 등)와 점수 문구 |
 | `src/config/public-data.ts` | 공공데이터 가져오기 설정 (좌표계, 업태 → 분류 대응표) |
 
