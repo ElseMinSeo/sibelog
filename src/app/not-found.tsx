@@ -1,4 +1,7 @@
+import type { Metadata } from "next"
 import Link from "next/link"
+
+export const metadata: Metadata = { title: "찾는 페이지가 없습니다" }
 
 export default function NotFound() {
   return (
