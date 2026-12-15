@@ -68,7 +68,7 @@ type RestaurantInsert = Database["public"]["Tables"]["restaurants"]["Insert"]
 
 export async function createRestaurant(
   input: { name: string; address: string; district: string; region: string; category: string },
-  extra: Partial<Pick<RestaurantInsert, "source" | "license_no" | "lat" | "lng" | "business_status" | "price_band">> = {},
+  extra: Partial<Pick<RestaurantInsert, "source" | "license_no" | "lat" | "lng" | "business_status" | "price_band" | "created_by">> = {},
 ) {
   const { data, error } = await admin
     .from("restaurants")

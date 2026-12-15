@@ -6,6 +6,7 @@ import { getUserId } from "@/lib/auth"
 import type { Database } from "@/lib/database.types"
 import { readDwellMs, signDwellToken } from "@/lib/rating/dwell"
 import { hasRequiredReason, isReviewValid, parseReviewForm } from "@/lib/rating/review"
+import { overLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 // 체류 시간 토큰 서명 키. secret 키는 서버에만 있으니 따로 비밀값을 두지 않는다.
@@ -29,6 +30,8 @@ export async function saveReview(_prev: SaveReviewState, fd: FormData): Promise<
   const input = parsed.data
 
   const admin = createAdminClient()
+  const limited = await overLimit(admin, "review", userId, { restaurantId: input.restaurantId })
+  if (limited) return { ok: false, error: limited }
   const { data: tags, error: tagError } = input.tagIds.length
     ? await admin.from("tags").select("id, axis, polarity, is_reason").in("id", input.tagIds)
     : { data: [], error: null }
@@ -92,7 +95,10 @@ export async function report(_prev: ReportState, fd: FormData): Promise<ReportSt
   })
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "입력한 내용을 확인해 주세요." }
 
-  const { error } = await createAdminClient().from("reports").insert({
+  const admin = createAdminClient()
+  const limited = await overLimit(admin, "report", userId)
+  if (limited) return { ok: false, error: limited }
+  const { error } = await admin.from("reports").insert({
     reporter_id: userId,
     target_type: parsed.data.targetType,
     target_id: parsed.data.targetId,

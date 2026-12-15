@@ -43,6 +43,43 @@ test.describe("가게 등록", () => {
   })
 })
 
+test.describe("한 사람이 짧은 시간에 너무 많이 쓰면 잠시 막는다", () => {
+  test("가게 등록: 한 시간에 10곳까지", async ({ page, context }) => {
+    const me = await createUser()
+    const t = tag()
+    for (let i = 0; i < 10; i++) {
+      await createRestaurant(
+        { name: `한도집${t}-${i}`, address: "서울 마포구 망원동 9", district: "마포구", region: "망원동", category: "만두" },
+        { created_by: me.id },
+      )
+    }
+    await loginAs(context, me)
+    await page.goto("/add")
+    await page.getByLabel("가게 이름").fill(`열한번째집${t}`)
+    await page.getByLabel("주소").fill(`서울 마포구 망원동 10 ${E2E_MARK}`)
+    await page.getByLabel("음식 분류").selectOption({ label: "만두" })
+    await page.getByText("1만원 미만").click()
+    await page.getByRole("button", { name: "가게 등록하기" }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "한 시간에 가게를 10곳까지 등록할 수 있어요" })).toBeVisible()
+    await expect(page).toHaveURL(/\/add$/)
+  })
+
+  test("신고·정정 요청: 한 시간에 10건까지 @desktop", async ({ page, context }) => {
+    const me = await createUser()
+    const t = tag()
+    const r = await createRestaurant({ name: `신고한도집${t}`, address: "서울 마포구 망원동 11", district: "마포구", region: "망원동", category: "만두" })
+    const rows = Array.from({ length: 10 }, (_, i) => ({ reporter_id: me.id, target_type: "restaurant", target_id: String(r.id), reason: `준비${i}` }))
+    const { error } = await admin.from("reports").insert(rows)
+    if (error) throw error
+    await loginAs(context, me)
+    await page.goto(pathOf(r.slug))
+    await page.getByRole("button", { name: "가게 정보 정정 요청" }).click()
+    await page.getByRole("dialog").getByRole("textbox").fill(`열한번째 ${t}`)
+    await page.getByRole("button", { name: "보내기" }).click()
+    await expect(page.getByRole("dialog")).toContainText("한 시간에 10건까지 보낼 수 있어요")
+  })
+})
+
 test.describe("운영자", () => {
   test("운영자가 아니면 운영자 화면은 없는 페이지다", async ({ page, context }) => {
     await loginAs(context, await createUser())

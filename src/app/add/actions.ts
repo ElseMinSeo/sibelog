@@ -6,6 +6,7 @@ import { ADDRESS_MAX, ADDRESS_MIN, NAME_MAX } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
 import { parseAddress } from "@/lib/rating/address"
 import { findDuplicates } from "@/lib/rating/duplicate"
+import { overLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
 
@@ -75,6 +76,8 @@ export async function addRestaurant(_prev: AddState, fd: FormData): Promise<AddS
   }
 
   const admin = createAdminClient()
+  const limited = await overLimit(admin, "restaurant", userId)
+  if (limited) return { ok: false, error: limited }
 
   // 중복 검사: 같은 시·군·구에서 띄어쓰기·괄호를 무시하고 이름이 비슷한 가게 (SPEC §7-1, §8).
   // 공공데이터로 구 하나에 가게가 수천 곳이라, DB가 이름 글자가 겹치는 후보만 골라 주고 여기서 유사도로 거른다.

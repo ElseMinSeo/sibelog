@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test"
-import { addReview, createRestaurant, createUser, loginAs, pathOf, reviewRow, tag, tagId } from "./helpers"
+import { addReview, admin, createRestaurant, createUser, loginAs, pathOf, reviewRow, tag, tagId } from "./helpers"
 
 /** 평가 시트의 맛 점수 버튼 (가격 대비 0~5와 헷갈리지 않게 "맛 점수" 묶음 안에서) */
 const pickScore = (sheet: Locator, n: number) => sheet.getByRole("group", { name: "맛 점수" }).getByText(String(n), { exact: true }).click()
@@ -55,6 +55,36 @@ test.describe("가게 상세 (로그인 없이)", () => {
 })
 
 test.describe("평가 남기기", () => {
+  test("10분에 20곳을 넘게 저장하면 잠시 막는다. 이미 남긴 가게를 고치는 것은 막지 않는다 @desktop", async ({ page, context }) => {
+    const t = tag()
+    const user = await createUser()
+    const reason = await tagId("간이 센 편")
+    // 어제 남긴 평가 하나 (10분 창 밖) + 방금 남긴 20곳
+    const first = await createRestaurant({ name: `한도첫집${t}`, address: "서울 마포구 망원동 3", district: "마포구", region: "망원동", category: "만두" })
+    await addReview(user.id, first.id, 1, [reason])
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+    const { error } = await admin.from("reviews").update({ updated_at: yesterday }).eq("user_id", user.id).eq("restaurant_id", first.id)
+    if (error) throw error
+    for (let i = 0; i < 20; i++) {
+      const r = await createRestaurant({ name: `한도평가집${t}-${i}`, address: "서울 마포구 망원동 3", district: "마포구", region: "망원동", category: "만두" })
+      await addReview(user.id, r.id, 1, [reason])
+    }
+    const next = await createRestaurant({ name: `스물한번째집${t}`, address: "서울 마포구 망원동 3", district: "마포구", region: "망원동", category: "만두" })
+    await loginAs(context, user)
+
+    await page.goto(pathOf(next.slug, "/review"))
+    const sheet = page.getByRole("dialog")
+    await pickScore(sheet, 1)
+    await sheet.getByRole("button", { name: "평가 저장하기" }).click()
+    await expect(sheet.getByRole("alert").filter({ hasText: "10분에 평가를 20곳까지 남길 수 있어요" })).toBeVisible()
+
+    // 창 밖에서 이미 남긴 가게의 평가 고치기는 된다 (점수만 바꿔 저장)
+    await page.goto(pathOf(first.slug, "/review"))
+    await pickScore(page.getByRole("dialog"), 2)
+    await page.getByRole("dialog").getByRole("button", { name: "평가 고치기" }).click()
+    await expect(page.getByText("평가를 고쳤어요.")).toBeVisible()
+  })
+
   test("0점은 이유를 골라야 저장된다. 충분히 머문 평가는 유효 @desktop", async ({ page, context }) => {
     const t = tag()
     const r = await createRestaurant({ name: `국밥${t}`, address: "서울 마포구 망원동 2", district: "마포구", region: "망원동", category: "국밥·탕" })
