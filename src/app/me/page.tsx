@@ -41,55 +41,67 @@ export default async function MePage() {
         </form>
       </div>
 
-      <section aria-labelledby="my-dist" className="mt-6 rounded-xl bg-muted p-4">
-        <h2 id="my-dist" className="text-[15px] font-semibold">
-          내 점수 분포 <span className="font-normal text-muted-foreground">({reviews.length}개)</span>
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">대부분의 가게는 0~2점입니다. 4~5점이 많다면 기준을 한번 돌아봐 주세요.</p>
-        <div className="mt-3">
-          <DistributionBars dist={dist} label="내 점수 분포" />
-        </div>
-      </section>
-
-      <section aria-labelledby="my-list" className="mt-8">
-        <h2 id="my-list" className="text-lg font-bold">
-          남긴 평가
-        </h2>
-        {reviews.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed px-4 py-8 text-center text-[15px] text-muted-foreground">
-            아직 남긴 평가가 없습니다.{" "}
-            <Link href="/" className="font-medium text-foreground underline underline-offset-4">
-              가게 찾기
-            </Link>
+      {reviews.length === 0 ? (
+        // 처음 온 사람: 빈 분포 막대와 "4~5점이 많다면" 안내는 뜻이 없으니, 무엇이 여기에 모이는지와 갈 곳 하나만 보인다
+        <section aria-labelledby="my-empty" className="mt-8 border-t pt-6">
+          <h2 id="my-empty" className="text-xl font-bold tracking-tight">
+            아직 남긴 평가가 없습니다
+          </h2>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            가게 화면에서 평가를 남기면 여기에 모이고, 내 점수 분포도 함께 보입니다.
           </p>
-        ) : (
-          <ul className="mt-2 divide-y">
-            {reviews.map((r) => (
-              <li key={r.id} className="py-3">
-                {r.restaurants ? (
-                  <Link
-                    href={restaurantPath(r.restaurants.slug)}
-                    className="font-semibold underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    {r.restaurants.name}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-muted-foreground">내려간 가게</span>
-                )}
-                <p className="text-[15px]">
-                  <span className="font-bold tabular-nums">{r.taste_score}점</span>{" "}
-                  <span className="text-muted-foreground">{scoreLabel(r.taste_score)}</span>
-                </p>
-                {r.comment ? <p className="mt-0.5 text-[15px] break-words">{r.comment}</p> : null}
-                <p className="text-[13px] text-muted-foreground">
-                  {formatDate(r.updated_at)}
-                  {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <Button asChild size="cta" className="mt-5 w-full sm:w-auto sm:px-8">
+            <Link href="/search">가게 찾기</Link>
+          </Button>
+        </section>
+      ) : (
+        <>
+          <section aria-labelledby="my-dist" className="mt-6 rounded-xl border bg-card p-4">
+            <h2 id="my-dist" className="text-[15px] font-semibold">
+              내 점수 분포 <span className="font-normal text-muted-foreground">({reviews.length}개)</span>
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">대부분의 가게는 0~2점입니다. 4~5점이 많다면 기준을 한번 돌아봐 주세요.</p>
+            <div className="mt-3">
+              <DistributionBars dist={dist} label="내 점수 분포" />
+            </div>
+          </section>
+
+          <section aria-labelledby="my-list" className="mt-8 border-t pt-4">
+            <h2 id="my-list" className="text-xl font-bold tracking-tight">
+              남긴 평가
+            </h2>
+            <ul className="mt-1 divide-y">
+              {reviews.map((r) => (
+                // 가게 화면의 평가 목록과 같은 꼴: 왼쪽 점수 칸, 오른쪽에 가게·뜻·코멘트·날짜
+                <li key={r.id} className="flex gap-4 py-4">
+                  <p className="w-11 shrink-0 text-xl leading-7 font-bold tabular-nums">
+                    {r.taste_score}
+                    <span className="text-[15px] font-semibold">점</span>
+                  </p>
+                  <div className="min-w-0 flex-1">
+                    {r.restaurants ? (
+                      <Link
+                        href={restaurantPath(r.restaurants.slug)}
+                        className="-my-2 inline-flex min-h-11 items-center text-[15px] leading-7 font-semibold underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        {r.restaurants.name}
+                      </Link>
+                    ) : (
+                      <p className="text-[15px] leading-7 font-semibold text-muted-foreground">내려간 가게</p>
+                    )}
+                    <p className="text-sm text-muted-foreground">{scoreLabel(r.taste_score)}</p>
+                    {r.comment ? <p className="mt-1 text-[15px] break-words">{r.comment}</p> : null}
+                    <p className="mt-1 text-[13px] text-muted-foreground">
+                      {formatDate(r.updated_at)}
+                      {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   )
 }

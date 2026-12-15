@@ -9,8 +9,13 @@ import { findDuplicates } from "@/lib/rating/duplicate"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
 
+const ADD_FIELDS = ["name", "address", "categoryId", "priceBand"] as const
+type AddField = (typeof ADD_FIELDS)[number]
+const isAddField = (key: unknown): key is AddField => ADD_FIELDS.includes(key as AddField)
+
+/** field: 처음 틀린 칸 (커서를 옮길 곳). fields: 틀린 칸 전부와 그 칸의 문구, 한 번에 다 보여 준다. */
 export type AddState =
-  | { ok: false; error: string; field?: "name" | "address" | "categoryId" | "priceBand" }
+  | { ok: false; error: string; field?: AddField; fields?: Partial<Record<AddField, string>> }
   | { ok: false; duplicates: { id: number; name: string; slug: string; address: string }[] }
   | null
 
@@ -44,8 +49,20 @@ export async function addRestaurant(_prev: AddState, fd: FormData): Promise<AddS
     force: fd.get("force") || undefined,
   })
   if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    return { ok: false, error: issue?.message ?? "입력한 내용을 확인해 주세요.", field: issue?.path[0] as never }
+    // 화면에 문구 자리가 있는 네 칸만 칸별로 돌려준다. 그 밖의 칸(브랜드 길이 등)은 아래 공통 문구로 보인다.
+    const fields: Partial<Record<AddField, string>> = {}
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0]
+      if (isAddField(key)) fields[key] ??= issue.message
+    }
+    const first = parsed.error.issues[0]
+    const firstKey = first?.path[0]
+    return {
+      ok: false,
+      error: first?.message ?? "입력한 내용을 확인해 주세요.",
+      field: isAddField(firstKey) ? firstKey : undefined,
+      fields,
+    }
   }
   const input = parsed.data
   const place = parseAddress(input.address)

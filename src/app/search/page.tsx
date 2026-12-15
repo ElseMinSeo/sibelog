@@ -3,6 +3,7 @@ import Link from "next/link"
 import { RegionChips } from "@/components/browse"
 import { RestaurantList } from "@/components/restaurant-list"
 import { SearchForm } from "@/components/search-form"
+import { Button } from "@/components/ui/button"
 import { browseCounts, SEARCH_LIMIT, searchRestaurants } from "@/lib/data"
 
 const SUGGESTED_REGIONS = 12
@@ -26,28 +27,31 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <SearchForm defaultValue={query} autoFocus={!query} />
       {query ? (
         <section aria-live="polite" className="mt-8">
-          <h2 className="mb-3 text-[15px] text-muted-foreground">
-            {results.length >= SEARCH_LIMIT ? (
-              <>
-                &lsquo;{query}&rsquo; 검색 결과가 많아 {SEARCH_LIMIT}곳까지 보여 줍니다. 낱말을 더 넣으면 좁혀집니다.
-              </>
-            ) : (
-              <>
-                &lsquo;{query}&rsquo; 검색 결과 {results.length}곳
-              </>
-            )}
-          </h2>
           {results.length ? (
-            <RestaurantList items={results} />
+            <>
+              <h2 className="mb-3 text-[15px] text-muted-foreground">
+                {results.length >= SEARCH_LIMIT ? (
+                  <>
+                    &lsquo;{query}&rsquo; 검색 결과가 많아 {SEARCH_LIMIT}곳까지 보여 줍니다. 낱말을 더 넣으면 좁혀집니다.
+                  </>
+                ) : (
+                  <>
+                    &lsquo;{query}&rsquo; 검색 결과 {results.length}곳
+                  </>
+                )}
+              </h2>
+              <RestaurantList items={results} />
+            </>
           ) : (
-            <div className="rounded-xl border border-dashed px-4 py-8 text-center">
-              <p className="text-[15px]">맞는 가게가 없습니다. 띄어쓰기를 바꾸거나 동네 이름으로 찾아보세요.</p>
-              <Link
-                href="/add"
-                className="mt-4 inline-flex h-11 items-center keycap rounded-lg bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px"
-              >
-                가게 등록하기
-              </Link>
+            // 결과 없음: 제목 하나가 상황을 말하고, 다음 할 일(다시 찾기·동네 고르기)이 먼저, 등록은 보조 버튼으로
+            <div className="border-t pt-6">
+              <h2 className="text-xl font-bold tracking-tight">&lsquo;{query}&rsquo;에 맞는 가게가 없습니다</h2>
+              <p className="mt-1 text-[15px] text-muted-foreground">
+                띄어쓰기를 바꾸거나 동네 이름으로 찾아보세요. 찾는 가게가 아직 없다면 직접 등록할 수 있습니다.
+              </p>
+              <Button asChild variant="outline" size="touch" className="mt-4">
+                <Link href="/add">가게 등록하기</Link>
+              </Button>
             </div>
           )}
         </section>

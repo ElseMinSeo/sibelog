@@ -1,5 +1,11 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useFormStatus } from "react-dom"
+import { Button } from "@/components/ui/button"
 import { LOGIN_PROVIDERS, type LoginProvider } from "@/lib/auth-providers"
 import { cn } from "@/lib/utils"
+import { signInDemo } from "./actions"
 
 // 각 회사 로그인 버튼 안내(색, 로고, 문구)를 따른다. 로고는 그 회사의 실제 표식.
 // 회사 색이라 테마로 뒤집지 않는다. 대신 각 회사가 어두운 바탕용으로 정한 모양을 밤 테마(dark:)에 쓴다.
@@ -9,6 +15,8 @@ const STYLE: Record<LoginProvider, string> = {
     "border border-[#747775] bg-white text-[#1F1F1F] hover:bg-[#F8F9FA] dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3] dark:hover:bg-[#1F1F21]",
   apple: "bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/85",
 }
+
+const COMPANY: Record<LoginProvider, string> = { kakao: "카카오", google: "Google", apple: "Apple" }
 
 function Logo({ provider }: { provider: LoginProvider }) {
   if (provider === "kakao") {
@@ -35,20 +43,51 @@ function Logo({ provider }: { provider: LoginProvider }) {
   )
 }
 
+// 누른 뒤 로그인 회사 화면으로 넘어가기까지 1~2초 걸린다. 그동안 폼의 버튼을 모두 막고, 누른 버튼에만 "넘어가는 중"을 적는다.
 export function ProviderButton({ provider }: { provider: LoginProvider }) {
   const label = LOGIN_PROVIDERS.find((p) => p.id === provider)!.label
+  const { pending, data } = useFormStatus()
+  const mine = pending && data?.get("provider") === provider
   return (
     <button
       type="submit"
       name="provider"
       value={provider}
+      disabled={pending}
+      aria-busy={mine || undefined}
       className={cn(
-        "flex h-12 w-full items-center justify-center gap-2 rounded-lg text-base font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px",
+        "flex h-12 w-full items-center justify-center gap-2 rounded-lg text-base font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px disabled:opacity-60",
         STYLE[provider],
       )}
     >
       <Logo provider={provider} />
-      {label}
+      {mine ? `${COMPANY[provider]} 화면으로 넘어가는 중…` : label}
     </button>
   )
+}
+
+export function DemoSubmit() {
+  const { pending, data } = useFormStatus()
+  const mine = pending && !data?.get("provider")
+  return (
+    <Button type="submit" formAction={signInDemo} size="cta" className="w-full" disabled={pending} aria-busy={mine || undefined}>
+      {mine ? "체험 계정 만드는 중…" : "체험 계정으로 로그인"}
+    </Button>
+  )
+}
+
+/**
+ * 로그인 회사 화면으로 넘어간 뒤 뒤로 가기로 돌아오면, 브라우저가 페이지를 그때 모습 그대로(버튼이 막힌 채로) 되살린다.
+ * 그렇게 되살아나면 폼을 새로 그려 버튼을 다시 누를 수 있게 한다.
+ */
+export function LoginForm(props: React.ComponentProps<"form">) {
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setRound((n) => n + 1)
+    }
+    window.addEventListener("pageshow", onShow)
+    return () => window.removeEventListener("pageshow", onShow)
+  }, [])
+  return <form key={round} {...props} />
 }

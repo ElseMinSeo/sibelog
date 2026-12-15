@@ -23,7 +23,7 @@ test("홈: 동네별 가게 수가 DB에서 나오고, 누르면 그 동네로 �
 
 test("검색 결과가 없으면 동네를 골라 다시 찾게 한다", async ({ page }) => {
   await page.goto(`/search?q=${encodeURIComponent(`없는가게${tag()}`)}`)
-  await expect(page.getByText("맞는 가게가 없습니다.")).toBeVisible()
+  await expect(page.getByRole("heading", { name: /에 맞는 가게가 없습니다$/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: "동네로 찾기" })).toBeVisible()
   const first = page.getByRole("region", { name: "동네로 찾기" }).getByRole("link").first()
   await expect(first).toHaveAttribute("href", /^\/search\?q=/)

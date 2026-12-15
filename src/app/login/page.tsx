@@ -1,11 +1,10 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { getUserId } from "@/lib/auth"
-import { Button } from "@/components/ui/button"
 import { demoLoginEnabled, enabledProviders, type LoginProvider } from "@/lib/auth-providers"
 import { safeNextPath } from "@/lib/url"
-import { signIn, signInDemo } from "./actions"
-import { ProviderButton } from "./provider-button"
+import { signIn } from "./actions"
+import { DemoSubmit, LoginForm, ProviderButton } from "./provider-button"
 
 export const metadata: Metadata = { title: "로그인", robots: { index: false } }
 
@@ -50,26 +49,27 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       ) : null}
 
-      {demo ? (
-        <form action={signInDemo} className="mt-8">
+      {demo || providers.length > 0 ? (
+        // 한 폼에 둔다: 어느 버튼을 눌러도 나머지가 함께 막혀, 두 로그인이 동시에 시작되지 않는다
+        <LoginForm action={signIn} className="mt-8">
           <input type="hidden" name="next" value={next} />
-          <Button type="submit" size="cta" className="w-full">
-            체험 계정으로 로그인
-          </Button>
-          <p className="mt-2 text-sm text-muted-foreground">
-            데모 사이트 전용입니다. 체험 계정은 이 브라우저에만 남아서, 로그아웃하거나 쿠키를 지우면 다시 들어갈 수 없어요.
-          </p>
-        </form>
-      ) : null}
-
-      {providers.length > 0 ? (
-        <form action={signIn} className={demo ? "mt-6 space-y-3" : "mt-8 space-y-3"}>
-          <input type="hidden" name="next" value={next} />
-          {providers.map((p) => (
-            <ProviderButton key={p} provider={p} />
-          ))}
-        </form>
-      ) : demo ? null : (
+          {demo ? (
+            <div>
+              <DemoSubmit />
+              <p className="mt-2 text-sm text-muted-foreground">
+                데모 사이트 전용입니다. 체험 계정은 이 브라우저에만 남아서, 로그아웃하거나 쿠키를 지우면 다시 들어갈 수 없어요.
+              </p>
+            </div>
+          ) : null}
+          {providers.length > 0 ? (
+            <div className={demo ? "mt-6 space-y-3" : "space-y-3"}>
+              {providers.map((p) => (
+                <ProviderButton key={p} provider={p} />
+              ))}
+            </div>
+          ) : null}
+        </LoginForm>
+      ) : (
         <p className="mt-8 rounded-lg border px-4 py-3 text-sm">
           로그인이 아직 설정되지 않았습니다. 운영자는 README의 &lsquo;로그인 켜기&rsquo;를 따라 키를 넣어 주세요.
         </p>

@@ -34,7 +34,11 @@ test.describe("가게 등록", () => {
     await page.getByLabel("음식 분류").selectOption({ label: "만두" })
     await page.getByText("1만원 미만").click()
     await page.getByRole("button", { name: "가게 등록하기" }).click()
-    await expect(page.getByRole("alert").filter({ hasText: "시·군·구까지 적어 주세요" })).toBeVisible()
+    // 틀린 칸으로 커서가 가고, 그 칸의 설명으로 고칠 방법을 읽어 준다
+    const address = page.getByLabel("주소")
+    await expect(address).toBeFocused()
+    await expect(address).toHaveAccessibleDescription(/시·군·구까지 적어 주세요/)
+    await expect(page.getByText(/시·군·구까지 적어 주세요/)).toBeVisible()
     await expect(page).toHaveURL(/\/add$/)
   })
 })

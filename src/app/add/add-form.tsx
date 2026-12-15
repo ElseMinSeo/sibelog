@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PRICE_BANDS } from "@/config/rating"
@@ -25,11 +25,20 @@ export function AddForm({ groups }: { groups: Group[] }) {
   const field = state && "field" in state ? state.field : undefined
   const error = state && "error" in state ? state.error : undefined
   const duplicates = state && "duplicates" in state ? state.duplicates : null
+  const fields = state && "fields" in state ? state.fields : undefined
+  const fieldError = (key: NonNullable<typeof field>) => fields?.[key] ?? (field === key ? error : undefined)
+
+  // 틀린 칸이 있으면 첫 칸으로 커서를 옮긴다 (가격대는 첫 단추)
+  useEffect(() => {
+    if (!field) return
+    const el = field === "priceBand" ? document.querySelector<HTMLElement>('input[name="priceBand"]') : document.getElementById(field)
+    el?.focus({ focusVisible: true } as FocusOptions) // 단추는 마우스로 누른 뒤에도 초점 테두리가 보이게
+  }, [state, field])
 
   return (
     <form action={formAction} className="mt-6 space-y-5" noValidate>
 
-      <Field id="name" label="가게 이름" error={field === "name" ? error : undefined}>
+      <Field id="name" label="가게 이름" error={fieldError("name")}>
         <Input
           id="name"
           name="name"
@@ -39,7 +48,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
           defaultValue={last.name}
           key={`name-${last.name}`}
           placeholder="예: 연희동 손만두"
-          aria-invalid={field === "name" || undefined}
+          aria-invalid={Boolean(fieldError("name")) || undefined}
+          aria-describedby={fieldError("name") ? "name-error" : undefined}
           className="h-12 text-base"
         />
       </Field>
@@ -48,7 +58,7 @@ export function AddForm({ groups }: { groups: Group[] }) {
         id="address"
         label="주소"
         hint="시·군·구부터 적어 주세요. 도로명이면 뒤에 (동 이름)을 붙이면 좋습니다."
-        error={field === "address" ? error : undefined}
+        error={fieldError("address")}
       >
         <Input
           id="address"
@@ -59,19 +69,21 @@ export function AddForm({ groups }: { groups: Group[] }) {
           defaultValue={last.address}
           key={`address-${last.address}`}
           placeholder="예: 서울 서대문구 연희동 1-1"
-          aria-invalid={field === "address" || undefined}
+          aria-invalid={Boolean(fieldError("address")) || undefined}
+          aria-describedby={fieldError("address") ? "address-error" : undefined}
           className="h-12 text-base"
         />
       </Field>
 
-      <Field id="categoryId" label="음식 분류" error={field === "categoryId" ? error : undefined}>
+      <Field id="categoryId" label="음식 분류" error={fieldError("categoryId")}>
         <select
           id="categoryId"
           name="categoryId"
           required
           defaultValue={last.categoryId ?? ""}
           key={`cat-${last.categoryId}`}
-          aria-invalid={field === "categoryId" || undefined}
+          aria-invalid={Boolean(fieldError("categoryId")) || undefined}
+          aria-describedby={fieldError("categoryId") ? "categoryId-error" : undefined}
           className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
         >
           <option value="" disabled>
@@ -101,6 +113,7 @@ export function AddForm({ groups }: { groups: Group[] }) {
                 value={b.value}
                 required
                 defaultChecked={last.priceBand === String(b.value)}
+                aria-describedby={fieldError("priceBand") ? "priceBand-error" : undefined}
                 className="peer sr-only"
               />
               <span
@@ -115,9 +128,9 @@ export function AddForm({ groups }: { groups: Group[] }) {
             </label>
           ))}
         </div>
-        {field === "priceBand" ? (
-          <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">
-            {error}
+        {fieldError("priceBand") ? (
+          <p id="priceBand-error" className="mt-1.5 text-sm font-medium text-destructive">
+            {fieldError("priceBand")}
           </p>
         ) : null}
       </fieldset>
@@ -199,7 +212,8 @@ function Field({
       {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       <div className="mt-2">{children}</div>
       {error ? (
-        <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">
+        // 칸별 문구는 알림(alert)으로 한꺼번에 읽히지 않게 두고, 칸이 aria-describedby로 가리킨다 (첫 칸으로 커서가 간다)
+        <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}
