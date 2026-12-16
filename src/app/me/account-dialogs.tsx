@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { SCORE_SCHEDULE } from "@/config/rating"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
 import { changeNickname, deleteAccount, type AccountState } from "./actions"
 
@@ -113,7 +114,7 @@ export function DeleteAccountDialog({ reviewCount }: { reviewCount: number }) {
             <DialogTitle>계정을 지울까요?</DialogTitle>
             <DialogDescription>
               {reviewCount > 0
-                ? `남긴 평가 ${reviewCount}개가 함께 지워지고, 그 가게 점수는 평가를 빼고 다시 계산합니다. `
+                ? `남긴 평가 ${reviewCount}개가 함께 지워지고, 그 가게 점수는 ${SCORE_SCHEDULE}에 평가를 빼고 다시 계산합니다. `
                 : ""}
               지운 계정과 평가는 되돌릴 수 없어요. 같은 계정으로 다시 로그인하면 새 계정으로 시작합니다.
             </DialogDescription>

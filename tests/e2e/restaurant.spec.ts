@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Route } from "@playwright/test"
-import { addReview, admin, createRestaurant, createUser, loginAs, pathOf, reviewRow, tag, tagId } from "./helpers"
+import { addReview, admin, applyScores, createRestaurant, createUser, loginAs, pathOf, reviewRow, tag, tagId } from "./helpers"
 
 /** 평가 시트의 맛 점수 버튼 (가격 대비 0~5와 헷갈리지 않게 "맛 점수" 묶음 안에서) */
 const pickScore = (sheet: Locator, n: number) => sheet.getByRole("group", { name: "맛 점수" }).getByText(String(n), { exact: true }).click()
@@ -133,6 +133,11 @@ test.describe("평가 남기기", () => {
     await expect(sheet).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`${encodeURIComponent(r.slug)}$`))
     await expect(page.getByText("국물이 미지근했다")).toBeVisible()
+    // 점수는 매주 목요일 새벽 2시에 한꺼번에 들어간다. 그 계산이 돌면 유효한 평가로 잡힌다
+    await expect(page.getByText("아직 평가 없음")).toBeVisible()
+    await expect(page.getByText("유효한 평가를 모아 매주 목요일 새벽 2시에 점수를 매깁니다.")).toBeVisible()
+    await applyScores(r.id)
+    await page.reload()
     await expect(page.getByText("유효한 평가 1개")).toBeVisible()
 
     const row = await reviewRow(user.id, r.id)

@@ -21,11 +21,11 @@
   "오래 머물렀다"를 스스로 만들어 넣을 수 없다.
 - 가게 목록은 공공데이터(일반음식점 인허가 정보, 서울 열린데이터광장 또는 전국 표준데이터)에서 가져오고, 빠진 가게만 사용자가 등록한다 (SPEC §7-1).
   카카오·네이버 장소 검색 결과는 DB에 저장하지 않는다. 지도 그림만 카카오맵으로 보여 준다.
-- 점수 계산(베이지안 평균)은 DB 함수 한 곳. 평가를 저장하면 그 가게 점수가 바로 다시 계산되고,
-  매일 밤 03시(한국 시간)에 분류별 평균(m)을 새로 잡아 모든 가게를 다시 계산한다.
+- 점수 계산(베이지안 평균)은 DB 함수 한 곳. 평가 글은 저장하면 바로 보이고, 가게 점수는
+  매주 목요일 02시(한국 시간)에 분류별 평균(m)을 새로 잡아 모든 가게를 한꺼번에 다시 계산한다.
 
 ```
-src/app/            화면과 서버 액션 (/, /search, /r/[slug], /add, /me, /login, /admin, /api/cron/nightly)
+src/app/            화면과 서버 액션 (/, /search, /r/[slug], /add, /me, /login, /admin, /api/cron/weekly)
 src/components/     점수 표시, 목록, 검색창, shadcn 컴포넌트(ui/)
 src/lib/rating/     계산·검사 로직 (유효 판정, 체류 시간 토큰, 주소 읽기, 중복 검사, 표시 형식)
 src/lib/publicdata/ 공공데이터 CSV 읽기 (UTF-8·CP949), 좌표 변환 (EPSG:5174 → WGS84), 한 줄 → 가게
@@ -87,7 +87,7 @@ http://localhost:3000 을 연다. 처음에는 가게가 하나도 없다. 아�
 | 명령 | 무엇을 | 필요한 것 |
 |---|---|---|
 | `npm test` | 유효 판정, 체류 시간 토큰, 주소 읽기, 중복 검사, 표시 형식, 주소(URL) 처리, 로그인 버튼, 공공데이터 CSV·좌표 변환 | 없음 |
-| `npm run test:db` | 권한(RLS), 점수 계산, 평가 저장, 밤 계산, 가게 합치기, 목록 뷰, 공공데이터 가져오기·폐업·중복 후보 | `supabase start` |
+| `npm run test:db` | 권한(RLS), 점수 계산, 평가 저장, 주간 계산, 가게 합치기, 목록 뷰, 공공데이터 가져오기·폐업·중복 후보 | `supabase start` |
 | `npm run test:e2e` | 실제 브라우저로 상세·검색·평가 저장·내 평가·가게 등록·운영자 화면·지도·폐업 가게 | `supabase start`, `.env.local` |
 | `npm run lint` / `npm run typecheck` / `npm run build` | 코드 검사, 타입, 빌드 | 없음 |
 
@@ -153,7 +153,7 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    | `SUPABASE_SECRET_KEY` | `sb_secret_…` (Sensitive로. 절대 `NEXT_PUBLIC_`을 붙이지 않는다) |
    | `NEXT_PUBLIC_SITE_URL` | `https://sibelog.vercel.app` |
    | `DEMO_LOGIN` | `1` |
-   | `CRON_SECRET` | (선택) 아무 긴 무작위 글자. 없으면 밤 계산만 안 돈다 |
+   | `CRON_SECRET` | (선택) 아무 긴 무작위 글자. 없으면 주간 점수 계산만 안 돈다 |
 
 7. **다시 배포.** Deployments → 맨 위 배포 → ⋯ → Redeploy. 환경 변수는 다시 배포해야 들어간다.
 8. `https://sibelog.vercel.app` → 로그인 → "체험 계정으로 로그인".
@@ -211,7 +211,7 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 5. **Vercel 배포.** 이 저장소(`sibelog`)를 연결한다. 코드가 저장소 맨 위에 있어서 Root Directory는 비워 둔다.
    환경 변수: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
    `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, `NEXT_PUBLIC_KAKAO_MAP_KEY`, (있으면) `NEXT_PUBLIC_CONTACT_EMAIL`.
-   밤 계산은 `vercel.json`의 Cron이 `CRON_SECRET`을 붙여 부른다.
+   주간 점수 계산은 `vercel.json`의 Cron이 `CRON_SECRET`을 붙여 부른다.
 6. **가게 데이터 넣기.** 위 "가게 데이터 넣기"의 3번 (운영 DB, `--yes`).
 7. **운영자 지정.** 운영자가 될 사람이 한 번 로그인한 뒤, Supabase SQL Editor에서:
 
@@ -226,5 +226,6 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 ## 설정 바꾸기
 
 튜닝 숫자는 `src/config/rating.ts` 한 곳에 있다. 바꾸면 다음 평가 저장부터 적용된다.
-`BAYES_C`를 바꿨으면 운영자 화면의 "지금 다시 계산하기"를 누르거나 다음 밤 계산을 기다린다.
+`BAYES_C`를 바꿨으면 운영자 화면의 "지금 다시 계산하기"를 누르거나 다음 주간 계산을 기다린다.
+점수 계산 요일·시각을 바꾸려면 `vercel.json`의 `crons`(UTC)와 화면 문구 `SCORE_SCHEDULE`을 함께 고친다.
 DB 제약과 짝인 값(`COMMENT_MAX`, `NAME_MAX`, `ADDRESS_MIN`, `ADDRESS_MAX`)은 마이그레이션도 함께 고친다.

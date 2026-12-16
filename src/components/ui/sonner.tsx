@@ -37,6 +37,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // sonner 밝은 테마의 설명 글색(진한 회색)이 밤 테마 바탕에 묻힌다. 우리 흐린 글색으로 덮는다
+          description: "text-muted-foreground!",
         },
       }}
       {...props}

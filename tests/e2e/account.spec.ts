@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { addReview, admin, createRestaurant, createUser, loginAs, tag, tagId } from "./helpers"
+import { addReview, admin, applyScores, createRestaurant, createUser, loginAs, tag, tagId } from "./helpers"
 
 test.describe("계정", () => {
   test("닉네임을 바꾸고, 규칙에 어긋나거나 30일 안에 또 바꾸면 이유를 알려 준다", async ({ page, context }) => {
@@ -28,7 +28,7 @@ test.describe("계정", () => {
     await expect(dialog.getByRole("alert")).toContainText("닉네임은 30일에 한 번 바꿀 수 있어요.")
   })
 
-  test("계정을 지우면 평가가 함께 지워지고 가게 점수를 다시 계산한다", async ({ page, context }) => {
+  test("계정을 지우면 평가가 함께 지워지고, 가게 점수는 주간 계산 때 평가를 빼고 다시 매긴다", async ({ page, context }) => {
     const t = tag()
     const leaver = await createUser()
     const stayer = await createUser()
@@ -49,6 +49,8 @@ test.describe("계정", () => {
 
     await expect(page.getByText("계정을 지웠어요.", { exact: false })).toBeVisible()
     await expect(page).toHaveURL("/")
+    expect(await count()).toBe(2) // 주간 계산 전에는 그대로
+    await applyScores(r.id)
     expect(await count()).toBe(1)
     const { data } = await admin.auth.admin.getUserById(leaver.id)
     expect(data.user).toBeNull()

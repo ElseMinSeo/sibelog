@@ -7,6 +7,7 @@ import { MoreLink } from "@/components/more-link"
 import { formatDate, formatPercent, formatScore, priceBandLabel, scoreLabel } from "@/lib/rating/format"
 import { splitTagCounts, tagsForRestaurant } from "@/lib/rating/tags"
 import { kakaoMapUrl, restaurantPath } from "@/lib/url"
+import { SCORE_SCHEDULE } from "@/config/rating"
 import { KAKAO_MAP_KEY, PUBLIC_DATA_CREDIT, SITE_NAME } from "@/config/site"
 import { DetailToolbar } from "./detail-toolbar"
 import { ReceiptPanel } from "./receipt-panel"
@@ -90,14 +91,18 @@ export async function RestaurantView({
             </section>
           ) : (
             // 평가 전 가게가 대부분이라 0으로 찬 빈 막대 대신 한 줄로 알린다.
-            // 평가는 있는데 유효한 것이 없으면 그 수를 적어, 아래 "평가 N개"와 어긋나 보이지 않게 한다.
+            // 평가는 있는데 점수가 없으면(아직 주간 계산 전이거나 유효한 평가가 없음) 언제 매기는지 적어,
+            // 아래 "평가 N개"와 어긋나 보이지 않게 한다. 어느 쪽인지는 말하지 않는다 (무효 판정은 알리지 않는다).
             <section aria-label="맛 점수" className="mt-5 rounded-xl border bg-card p-4">
               <p className="text-xl font-bold">아직 평가 없음</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {reviews.length ? "유효한 평가 0개. 점수는 유효한 평가로만 매깁니다." : "평가가 쌓이면 맛 점수와 분포가 여기에 나옵니다."}
+                {reviews.length
+                  ? `유효한 평가를 모아 ${SCORE_SCHEDULE}에 점수를 매깁니다.`
+                  : "평가가 쌓이면 맛 점수와 분포가 여기에 나옵니다."}
               </p>
             </section>
           )}
+          {rated ? <p className="mt-2 text-sm text-muted-foreground">점수는 {SCORE_SCHEDULE}에 새로 매깁니다.</p> : null}
 
           {counts.taste.length ? (
             <section aria-labelledby="taste-tags" className="mt-6">

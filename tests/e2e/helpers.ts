@@ -87,7 +87,13 @@ export async function createRestaurant(
   return data
 }
 
-/** 서버 함수로 바로 평가를 넣는다 (화면을 거치지 않는 준비용). */
+/** 주간 점수 계산이 그 가게에 돈 것처럼 지금 점수를 다시 매긴다. */
+export async function applyScores(restaurantId: number) {
+  const { error } = await admin.rpc("recompute_restaurant_score", { p_restaurant_id: restaurantId, p_bayes_c: 10 })
+  if (error) throw error
+}
+
+/** 서버 함수로 바로 평가를 넣고 점수에도 넣는다 (화면을 거치지 않는 준비용). 저장만으로는 점수가 매주 목요일까지 그대로다. */
 export async function addReview(userId: string, restaurantId: number, score: number, tagIds: number[], comment?: string) {
   const args = {
     p_user_id: userId,
@@ -103,6 +109,7 @@ export async function addReview(userId: string, restaurantId: number, score: num
   } as unknown as Database["public"]["Functions"]["save_review"]["Args"]
   const { error } = await admin.rpc("save_review", args)
   if (error) throw error
+  await applyScores(restaurantId)
 }
 
 export async function reviewRow(userId: string, restaurantId: number) {

@@ -326,7 +326,7 @@ export default async function AdminPage() {
           점수 다시 계산
         </h2>
         <p className="mt-1 mb-3 text-[15px] text-muted-foreground">
-          매일 밤 03시에 저절로 합니다. 설정값(BAYES_C)을 바꾼 뒤 바로 반영하고 싶을 때만 누르세요.
+          매주 목요일 새벽 2시에 저절로 합니다. 누르면 그 사이 들어온 평가도 바로 점수에 들어가니, 설정값(BAYES_C)을 바꿨을 때처럼 꼭 필요할 때만 누르세요.
         </p>
         <form action={recomputeScores}>
           <Button type="submit" variant="outline" size="touch">

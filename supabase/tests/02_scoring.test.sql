@@ -1,6 +1,6 @@
--- 점수 계산, 평가 저장, 밤 계산, 가게 합치기, 슬러그 (기대값은 손으로 계산)
+-- 점수 계산, 평가 저장, 주간 계산, 가게 합치기, 슬러그 (기대값은 손으로 계산)
 begin;
-select plan(29);
+select plan(31);
 
 -- 로컬 DB에 e2e·화면 확인 데이터가 남아 있어도 결과가 같도록 비우고 시작한다.
 -- 이 파일 전체가 한 트랜잭션이고 끝에 rollback 하므로 실제 데이터는 그대로 돌아온다.
@@ -51,7 +51,11 @@ select public.save_review('aaaaaaaa-0000-0000-0000-000000000001', (select r1 fro
 select public.save_review('aaaaaaaa-0000-0000-0000-000000000002', (select r1 from ids), 2::smallint, 3::smallint, true, '피가 얇다', 4000, true, array[(select t_mandu from ids)], 10);
 select public.save_review('aaaaaaaa-0000-0000-0000-000000000003', (select r1 from ids), 5::smallint, null, null, null, 800, false, array[(select t_common from ids)], 10);
 
--- 밤 계산 전: m = 그 순간의 유효 리뷰 전체 평균 = (0+1+2)/3 = 1 (R1을 마지막으로 계산한 때)
+-- 저장만으로는 가게 점수가 바뀌지 않는다 (매주 목요일에 한꺼번에 계산한다)
+select is((select count(*)::int from public.restaurant_scores), 0, '평가를 저장해도 가게 점수는 바로 바뀌지 않는다');
+select public.recompute_restaurant_score((select r1 from ids), 10);
+
+-- 분류 평균 계산 전: m = 그 순간의 유효 리뷰 전체 평균 = (0+1+2)/3 = 1
 -- R1: S = (10×1 + 1+2) / (10+2) = 13/12 = 1.0833
 select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r1 from ids)),
   1.0833::numeric(6,4), '베이지안 점수: (C×m + 합) / (C + 개수), 유효 리뷰만');
@@ -83,6 +87,9 @@ select is((select taste_score::int from public.reviews where restaurant_id = (se
 select is((select count(*)::int from public.review_tags rt join public.reviews v on v.id = rt.review_id
            where v.restaurant_id = (select r1 from ids) and v.user_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
   2, '다시 저장하면 태그가 새 목록으로 바뀐다');
+select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r1 from ids)),
+  1.0833::numeric(6,4), '고쳐도 주간 계산 전에는 점수가 그대로다');
+select public.recompute_restaurant_score((select r1 from ids), 10);
 -- m = (3+2+0)/3 = 5/3, R1: (10×5/3 + 5)/12 = (50/3 + 15/3)/12 = 65/36 = 1.8056
 select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r1 from ids)),
   1.8056::numeric(6,4), '고친 평가로 점수가 다시 계산된다');
@@ -98,13 +105,13 @@ select throws_ok(
   'P0002', null, '숨긴 가게에는 평가를 저장할 수 없다');
 update public.restaurants set is_hidden = false where id = (select r2 from ids);
 
--- ── 밤 계산: 분류 평균 m ──
-select is(public.refresh_score_priors(10), 3, '밤 계산은 모든 가게를 다시 계산한다');
+-- ── 주간 계산: 분류 평균 m ──
+select is(public.refresh_score_priors(10), 3, '주간 계산은 모든 가게를 다시 계산한다');
 select is((select mean from public.score_priors where category_id = (select category_id from public.restaurants where id = (select r1 from ids))),
   2.5::numeric(6,4), '만두 분류 평균 = (3+2)/2');
 -- R1: (10×2.5 + 5) / 12 = 30/12 = 2.5
 select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r1 from ids)),
-  2.5::numeric(6,4), '밤 계산 뒤에는 그 분류의 평균을 m으로 쓴다');
+  2.5::numeric(6,4), '주간 계산 뒤에는 그 분류의 평균을 m으로 쓴다');
 -- R2: 국밥 분류 평균 0 → (10×0 + 0)/11 = 0
 select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r2 from ids)),
   0::numeric(6,4), '0점도 점수다 (국밥 분류 평균 0)');
@@ -126,7 +133,7 @@ select is((select count(*)::int from public.reviews where restaurant_id = (selec
 select is(
   (select array_agg(taste_score order by taste_score)::int[] from public.reviews where restaurant_id = (select r2 from ids)),
   array[1, 4], '같은 사람의 평가는 더 최근 것 하나만 남고, 나머지는 옮겨진다');
--- R2 유효 리뷰 1,4 / m = 국밥 분류 평균(밤 계산 값) 0 → (0 + 5)/12 = 0.4167
+-- R2 유효 리뷰 1,4 / m = 국밥 분류 평균(주간 계산 값) 0 → (0 + 5)/12 = 0.4167
 select is((select bayesian_score from public.restaurant_scores where restaurant_id = (select r2 from ids)),
   0.4167::numeric(6,4), '합친 뒤 남은 가게 점수가 다시 계산된다');
 select is((select valid_review_count from public.users where id = 'aaaaaaaa-0000-0000-0000-000000000001'),

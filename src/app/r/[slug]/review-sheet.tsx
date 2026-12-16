@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { COMMENT_MAX, MAX_TAGS, VALUE_LABELS } from "@/config/rating"
+import { COMMENT_MAX, MAX_TAGS, SCORE_SCHEDULE, VALUE_LABELS } from "@/config/rating"
 import { scoreLabel } from "@/lib/rating/format"
 import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
 import type { Tag } from "@/lib/rating/tags"
@@ -69,7 +69,7 @@ export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen 
             tags={tags}
             myReview={myReview}
             onSaved={() => {
-              toast.success(myReview ? "평가를 고쳤어요." : "평가를 저장했어요.")
+              toast.success(myReview ? "평가를 고쳤어요." : "평가를 저장했어요.", { description: `가게 점수는 ${SCORE_SCHEDULE}에 새로 계산해요.` })
               onOpenChange(false)
               router.refresh()
             }}
