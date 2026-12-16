@@ -11,9 +11,12 @@ test("홈: 동네별 가게 수가 DB에서 나오고, 누르면 그 동네로 �
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "동네로 찾기" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "종류로 찾기" })).toBeVisible()
-  // 새 동네는 가게가 1곳이라 큰 타일이 아니라 아래 목록에 있다. 폰은 목록이 접혀 있다.
-  if (isMobile) await page.getByRole("button", { name: /다른 동네 \d+곳 보기/ }).click()
-  const link = page.getByRole("link", { name: new RegExp(`^${region}\\s*1$`) })
+  // 동네가 많으면 새 동네(가게 1곳)는 큰 타일이 아니라 아래 목록에 있고, 폰은 그 목록이 접혀 있다.
+  // 로컬 DB에 동네가 몇 개 없으면(db reset 직후) 큰 타일에 바로 보인다.
+  const more = page.getByRole("button", { name: /다른 동네 \d+곳 보기/ })
+  if (isMobile && (await more.count())) await more.click()
+  // 목록은 "동네 1", 큰 타일은 "동네 가게 1곳"
+  const link = page.getByRole("link", { name: new RegExp(`^${region}\\s*(가게\\s*)?1곳?$`) })
   await expect(link).toBeVisible()
   await link.click()
   await expect(page).toHaveURL(/\/search\?q=/)

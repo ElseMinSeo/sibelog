@@ -166,6 +166,7 @@ export async function RestaurantView({
             평가 <span className="tabular-nums">{reviewTotal.toLocaleString("ko-KR")}</span>개
             {verifiedTotal ? (
               <span className="ml-2 text-[15px] font-normal text-muted-foreground">
+                <span className="sr-only">, </span>
                 영수증 인증 <span className="tabular-nums">{verifiedTotal.toLocaleString("ko-KR")}</span>개
               </span>
             ) : null}

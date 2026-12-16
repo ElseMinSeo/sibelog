@@ -19,6 +19,9 @@ export default async function globalSetup() {
     await admin.from("reports").delete().eq("reporter_id", id)
     await admin.from("restaurants").update({ merged_into: null }).eq("created_by", id)
     await admin.from("restaurants").delete().eq("created_by", id)
+    // 영수증 사진은 사용자를 지워도 저장소에 남으므로 같이 지운다
+    const { data: photos } = await admin.storage.from("receipts").list(id, { limit: 1000 })
+    if (photos?.length) await admin.storage.from("receipts").remove(photos.map((f) => `${id}/${f.name}`))
     await admin.auth.admin.deleteUser(id)
   }
 }

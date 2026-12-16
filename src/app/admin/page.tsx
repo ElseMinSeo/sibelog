@@ -160,7 +160,7 @@ export default async function AdminPage() {
                       <input type="hidden" name="receiptId" value={rc.id} />
                       <input type="hidden" name="decision" value="verify" />
                       <div>
-                        <label htmlFor={`visit-${rc.id}`} className="text-sm font-medium">
+                        <label htmlFor={`visit-${rc.id}`} className="block text-sm font-medium">
                           영수증 날짜
                         </label>
                         <Input id={`visit-${rc.id}`} name="visitDate" type="date" defaultValue={rc.visit_date ?? ""} className="mt-1 h-11 text-base" />
@@ -169,18 +169,18 @@ export default async function AdminPage() {
                         인증하기
                       </Button>
                     </form>
-                    <form action={decideReceipt} className="flex flex-wrap items-end gap-2">
+                    <form action={decideReceipt} className="flex w-full flex-wrap items-end gap-2">
                       <input type="hidden" name="receiptId" value={rc.id} />
                       <input type="hidden" name="decision" value="reject" />
-                      <div>
-                        <label htmlFor={`reason-${rc.id}`} className="text-sm font-medium">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <label htmlFor={`reason-${rc.id}`} className="block text-sm font-medium">
                           거절 이유
                         </label>
                         <select
                           id={`reason-${rc.id}`}
                           name="reason"
                           defaultValue={RECEIPT_REJECT_REASONS[0]}
-                          className="mt-1 h-11 w-full max-w-xs rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
                           {RECEIPT_REJECT_REASONS.map((reason) => (
                             <option key={reason} value={reason}>
