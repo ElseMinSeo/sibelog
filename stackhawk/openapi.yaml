@@ -1,0 +1,88 @@
+openapi: 3.0.3
+# HawkScan 전용 손으로 쓴 명세. Next.js App Router는 OpenAPI를 만들어 주지 않는다.
+# 대상: 라우트 핸들러 2개(src/app/**/route.ts)와 질의 값(?q= 등)을 읽는 화면.
+# 서버 액션(쓰기 전부)은 여기 없다. stackhawk/record-server-actions.mjs 가 HAR로 따로 넣는다.
+# 화면·라우트를 더하거나 질의 값을 바꾸면 여기도 고친다.
+info:
+  title: sibelog (HawkScan)
+  version: "1"
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/cron/nightly:
+    get:
+      summary: 밤 계산 (Vercel Cron, Authorization Bearer CRON_SECRET)
+      parameters:
+        - name: Authorization
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        "200": { description: 다시 계산한 가게 수 }
+        "401": { description: 비밀 값이 없거나 틀림 }
+  /auth/callback:
+    get:
+      summary: OAuth 로그인 뒤 돌아오는 곳 (code를 세션 쿠키로 바꾸고 next로 보낸다)
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: next, in: query, required: false, schema: { type: string, example: /me } }
+      responses:
+        "307": { description: next 또는 /login 으로 이동 }
+  /:
+    get:
+      summary: 홈
+      responses:
+        "200": { description: HTML }
+  /search:
+    get:
+      summary: 가게 검색
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, example: 시청 } }
+        - { name: page, in: query, required: false, schema: { type: string, example: "2" } }
+      responses:
+        "200": { description: HTML }
+  /login:
+    get:
+      summary: 로그인 화면
+      parameters:
+        - { name: next, in: query, required: false, schema: { type: string, example: /me } }
+        - { name: error, in: query, required: false, schema: { type: string, example: start } }
+      responses:
+        "200": { description: HTML }
+        "307": { description: 이미 로그인했으면 next로 }
+  /r/{slug}:
+    get:
+      summary: 가게 상세
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string, example: "1" } }
+        - { name: reviews, in: query, required: false, schema: { type: string, example: "2" } }
+      responses:
+        "200": { description: HTML }
+        "404": { description: 없는 가게 }
+  /r/{slug}/review:
+    get:
+      summary: 평가 남기기 (로그인 필요)
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string, example: "1" } }
+      responses:
+        "200": { description: HTML }
+  /me:
+    get:
+      summary: 내 평가 (로그인 필요)
+      responses:
+        "200": { description: HTML }
+  /add:
+    get:
+      summary: 가게 등록 (로그인 필요)
+      responses:
+        "200": { description: HTML }
+  /admin:
+    get:
+      summary: 운영자 화면 (운영자가 아니면 404)
+      responses:
+        "200": { description: HTML }
+        "404": { description: 운영자가 아님 }
+  /manifest.webmanifest:
+    get:
+      responses:
+        "200": { description: 웹 앱 매니페스트 }

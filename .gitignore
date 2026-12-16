@@ -48,3 +48,6 @@ next-env.d.ts
 
 # impeccable live 모드가 만드는 임시 파일
 /.impeccable/live/
+
+# HawkScan: 빌드마다 다시 녹화하는 서버 액션 HAR (stackhawk/record-server-actions.mjs)
+/stackhawk/har/
