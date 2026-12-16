@@ -4,6 +4,7 @@ import { BAYES_C } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
 import { checkNickname, NICKNAME_DAYS, nextNicknameChange } from "@/lib/nickname"
 import { formatDate } from "@/lib/rating/format"
+import { removeUserReceiptImages } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -48,6 +49,8 @@ export async function deleteAccount(): Promise<AccountState> {
   if (!userId) return { ok: false, error: "로그인이 풀렸어요. 다시 로그인한 뒤 지워 주세요." }
 
   const admin = createAdminClient()
+  // 영수증 사진은 저장소에 따로 있어 행이 지워져도 남는다. 먼저 지운다.
+  await removeUserReceiptImages(admin, userId)
   // 1분 여유: 앱 서버와 DB 시계가 조금 달라도 아래 다시 계산이 빠뜨리지 않게
   const since = new Date(Date.now() - 60_000).toISOString()
   const { error: reviewError } = await admin.rpc("delete_user_reviews", { p_user_id: userId, p_bayes_c: BAYES_C })

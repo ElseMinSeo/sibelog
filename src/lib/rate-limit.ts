@@ -14,6 +14,8 @@ export const LIMITS = {
   review: { max: 20, minutes: 10, message: "10분에 평가를 20곳까지 남길 수 있어요. 잠시 뒤 다시 저장해 주세요." },
   report: { max: 10, minutes: 60, message: "한 시간에 10건까지 보낼 수 있어요. 잠시 뒤 다시 보내 주세요." },
   restaurant: { max: 10, minutes: 60, message: "한 시간에 가게를 10곳까지 등록할 수 있어요. 잠시 뒤 다시 등록해 주세요." },
+  // 영수증: 글자 읽기가 건마다 돈이 들어 거절된 것도 센다
+  receipt: { max: 10, minutes: 60, message: "한 시간에 영수증을 10장까지 올릴 수 있어요. 잠시 뒤 다시 올려 주세요." },
 } as const
 
 /** 한도를 넘었으면 보여 줄 문구, 아니면 null. 세지 못하면 막지 않는다 (쓰기 자체를 멈추지 않게). */
@@ -39,6 +41,8 @@ export async function overLimit(
     query = admin.from("reviews").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("updated_at", since)
   } else if (kind === "report") {
     query = admin.from("reports").select("id", { count: "exact", head: true }).eq("reporter_id", userId).gte("created_at", since)
+  } else if (kind === "receipt") {
+    query = admin.from("receipts").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since)
   } else {
     query = admin.from("restaurants").select("id", { count: "exact", head: true }).eq("created_by", userId).gte("created_at", since)
   }

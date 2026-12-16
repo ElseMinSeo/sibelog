@@ -43,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"receipts": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"dedupe_key": string | null,"id": number,"image_path": string | null,"image_sha256": string,"name_found": boolean | null,"reject_reason": string | null,"review_id": number,"status": string,"user_id": string,"visit_date": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_path"?: string | null,"image_sha256": string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id": number,"status"?: string,"user_id": string,"visit_date"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_path"?: string | null,"image_sha256"?: string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id"?: number,"status"?: string,"user_id"?: string,"visit_date"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "receipts_review_id_fkey"
+      columns: ["review_id"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "receipts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reports": {
                   Row: {
                     "created_at": string,"id": number,"reason": string,"reporter_id": string | null,"status": string,"target_id": string,"target_type": string
@@ -149,14 +175,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "comment": string | null,"created_at": string,"dwell_ms": number,"id": number,"is_hidden": boolean,"is_valid": boolean,"restaurant_id": number,"revisit_intent": boolean | null,"taste_score": number,"updated_at": string,"user_id": string,"value_score": number | null
+                    "comment": string | null,"created_at": string,"dwell_ms": number,"id": number,"is_hidden": boolean,"is_valid": boolean,"receipt_verified": boolean,"restaurant_id": number,"revisit_intent": boolean | null,"taste_score": number,"updated_at": string,"user_id": string,"value_score": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "comment"?: string | null,"created_at"?: string,"dwell_ms": number,"id"?: never,"is_hidden"?: boolean,"is_valid": boolean,"restaurant_id": number,"revisit_intent"?: boolean | null,"taste_score": number,"updated_at"?: string,"user_id": string,"value_score"?: number | null
+                    "comment"?: string | null,"created_at"?: string,"dwell_ms": number,"id"?: never,"is_hidden"?: boolean,"is_valid": boolean,"receipt_verified"?: boolean,"restaurant_id": number,"revisit_intent"?: boolean | null,"taste_score": number,"updated_at"?: string,"user_id": string,"value_score"?: number | null
                   }
                   Update: {
-                    "comment"?: string | null,"created_at"?: string,"dwell_ms"?: number,"id"?: never,"is_hidden"?: boolean,"is_valid"?: boolean,"restaurant_id"?: number,"revisit_intent"?: boolean | null,"taste_score"?: number,"updated_at"?: string,"user_id"?: string,"value_score"?: number | null
+                    "comment"?: string | null,"created_at"?: string,"dwell_ms"?: number,"id"?: never,"is_hidden"?: boolean,"is_valid"?: boolean,"receipt_verified"?: boolean,"restaurant_id"?: number,"revisit_intent"?: boolean | null,"taste_score"?: number,"updated_at"?: string,"user_id"?: string,"value_score"?: number | null
                   }
                   Relationships: [
                     {

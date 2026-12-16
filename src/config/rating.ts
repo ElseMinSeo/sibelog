@@ -53,3 +53,21 @@ export const PRICE_BANDS = [
   { value: 4, label: "4~9만원대" },
   { value: 5, label: "10만원 이상" },
 ] as const
+
+/** 영수증 인증: 영수증 날짜가 올린 날부터 이 날수 안이어야 자동으로 인증한다. 사용자와 정할 값 (docs/plans/2026-12-16-receipt.md). */
+export const RECEIPT_MAX_AGE_DAYS = 90
+
+/** 영수증 사진 최대 크기(바이트). 저장소 버킷 제한(20261216000003_receipts.sql)과 같아야 한다. 브라우저가 줄여 보내서 보통 훨씬 작다. */
+export const RECEIPT_MAX_BYTES = 3_670_016
+
+/** 브라우저가 영수증 사진을 줄일 때 긴 변 픽셀. 글자를 읽기에 충분하다. */
+export const RECEIPT_MAX_SIDE = 1600
+
+/** 운영자가 영수증을 거절할 때 고르는 이유. 올린 사람에게 그대로 보인다. */
+export const RECEIPT_REJECT_REASONS = [
+  "가게 이름이 안 보이거나 다른 가게 영수증이에요.",
+  `날짜가 안 보이거나 ${RECEIPT_MAX_AGE_DAYS}일이 지난 영수증이에요.`,
+  "글자를 읽을 수 없어요. 밝은 곳에서 다시 찍어 주세요.",
+  "영수증 사진이 아니에요.",
+  "이미 다른 평가에 쓴 영수증이에요.",
+] as const
