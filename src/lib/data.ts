@@ -64,16 +64,25 @@ export async function getReviews(restaurantId: number, pages = 1) {
   const supabase = await createClient()
   const { data, count, error } = await supabase
     .from("reviews")
-    .select("id, user_id, taste_score, comment, revisit_intent, created_at, updated_at, users(nickname), review_tags(tag_id)", {
-      count: "exact",
-    })
+    .select(
+      "id, user_id, taste_score, comment, revisit_intent, receipt_verified, created_at, updated_at, users(nickname), review_tags(tag_id)",
+      { count: "exact" },
+    )
     .eq("restaurant_id", restaurantId)
     .eq("is_hidden", false)
     .order("updated_at", { ascending: false })
     .order("id", { ascending: false }) // 같은 시각이면 순서가 매번 같게 (더 보기 때 겹치거나 빠지지 않게)
     .limit(REVIEW_PAGE * pages)
   if (error) throw error
-  return { rows: data, total: count ?? data.length }
+  // 목록에 보일 평가 가운데 영수증으로 인증된 수 (표시만, 점수에는 닿지 않는다)
+  const { count: verified, error: verifiedError } = await supabase
+    .from("reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
+    .eq("is_hidden", false)
+    .eq("receipt_verified", true)
+  if (verifiedError) throw verifiedError
+  return { rows: data, total: count ?? data.length, verified: verified ?? 0 }
 }
 
 export async function getTagCounts(restaurantId: number): Promise<TagCount[]> {
@@ -87,12 +96,18 @@ export async function getMyReview(userId: string, restaurantId: number) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("reviews")
-    .select("id, taste_score, value_score, revisit_intent, comment, is_hidden, review_tags(tag_id)")
+    .select(
+      "id, taste_score, value_score, revisit_intent, comment, is_hidden, review_tags(tag_id), receipts(status, visit_date, reject_reason, created_at)",
+    )
     .eq("user_id", userId)
     .eq("restaurant_id", restaurantId)
+    .order("created_at", { referencedTable: "receipts", ascending: false })
     .maybeSingle()
   if (error) throw error
-  return data
+  if (!data) return null
+  // 영수증은 거절된 기록까지 여러 장일 수 있다. 화면에는 가장 최근 것만.
+  const { receipts, ...review } = data
+  return { ...review, receipt: receipts[0] ?? null }
 }
 
 const LIST_COLUMNS = "id, slug, name, region, district, category_name, price_band, review_count, bayesian_score, business_status"

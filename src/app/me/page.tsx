@@ -11,6 +11,13 @@ import { DeleteAccountDialog, NicknameDialog } from "./account-dialogs"
 
 export const metadata: Metadata = { title: "내 평가", robots: { index: false } }
 
+// 가장 최근 영수증의 상태 (올리기는 가게 화면에서)
+const RECEIPT_STATUS: Record<string, string> = {
+  verified: " · 영수증 인증",
+  pending: " · 영수증 확인 중",
+  rejected: " · 영수증 인증 안 됨",
+}
+
 export default async function MePage() {
   const userId = await requireUserId("/me")
   const supabase = await createClient()
@@ -18,9 +25,10 @@ export default async function MePage() {
     supabase.from("users").select("nickname").eq("id", userId).maybeSingle(),
     supabase
       .from("reviews")
-      .select("id, taste_score, comment, is_hidden, updated_at, restaurants(name, slug, region)")
+      .select("id, taste_score, comment, is_hidden, updated_at, restaurants(name, slug, region), receipts(status, created_at)")
       .eq("user_id", userId)
-      .order("updated_at", { ascending: false }),
+      .order("updated_at", { ascending: false })
+      .order("created_at", { referencedTable: "receipts", ascending: false }),
   ])
   if (error) throw error
 
@@ -97,6 +105,7 @@ export default async function MePage() {
                     {r.comment ? <p className="mt-1 text-[15px] break-words">{r.comment}</p> : null}
                     <p className="mt-1 text-[13px] text-muted-foreground">
                       {formatDate(r.updated_at)}
+                      {RECEIPT_STATUS[r.receipts[0]?.status ?? ""] ?? ""}
                       {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
                     </p>
                   </div>

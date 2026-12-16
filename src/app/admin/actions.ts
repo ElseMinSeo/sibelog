@@ -1,8 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { BAYES_C } from "@/config/rating"
+import { BAYES_C, RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { isAdmin } from "@/lib/auth"
+import { removeReceiptImages } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { parseRestaurantRef } from "@/lib/url"
 
@@ -72,5 +73,35 @@ export async function recomputeScores() {
   const admin = await guard()
   const { error } = await admin.rpc("refresh_score_priors", { p_bayes_c: BAYES_C })
   if (error) throw error
+  revalidatePath("/admin")
+}
+
+/** 영수증 인증·거절. 결정이 나면 사진을 지운다 (날짜·결과·거절 이유만 남는다). 이미 처리된 영수증은 건드리지 않는다. */
+export async function decideReceipt(fd: FormData) {
+  const admin = await guard()
+  const id = Number(fd.get("receiptId"))
+  if (!Number.isSafeInteger(id) || id <= 0) return
+  const verify = fd.get("decision") === "verify"
+  const reason = String(fd.get("reason") ?? "")
+  if (!verify && !(RECEIPT_REJECT_REASONS as readonly string[]).includes(reason)) return
+  const visitDate = String(fd.get("visitDate") ?? "")
+
+  const { data: receipt, error: readError } = await admin.from("receipts").select("image_path").eq("id", id).eq("status", "pending").maybeSingle()
+  if (readError) throw readError
+  if (!receipt) return revalidatePath("/admin")
+  const { error } = await admin
+    .from("receipts")
+    .update({
+      status: verify ? "verified" : "rejected",
+      reject_reason: verify ? null : reason,
+      ...(verify && /^\d{4}-\d{2}-\d{2}$/.test(visitDate) ? { visit_date: visitDate } : {}),
+      decided_by: "admin",
+      decided_at: new Date().toISOString(),
+      image_path: null,
+    })
+    .eq("id", id)
+    .eq("status", "pending")
+  if (error) throw error
+  if (receipt.image_path) await removeReceiptImages(admin, [receipt.image_path])
   revalidatePath("/admin")
 }

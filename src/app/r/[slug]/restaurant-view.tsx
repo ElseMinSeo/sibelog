@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { ReceiptText } from "lucide-react"
 import { DistributionBars, ScoreValue } from "@/components/score"
 import { getUserId } from "@/lib/auth"
 import { getMyReview, getReviews, getTagCounts, getTags, REVIEW_MAX_PAGES, REVIEW_PAGE, type RestaurantDetail } from "@/lib/data"
@@ -8,6 +9,7 @@ import { splitTagCounts, tagsForRestaurant } from "@/lib/rating/tags"
 import { kakaoMapUrl, restaurantPath } from "@/lib/url"
 import { KAKAO_MAP_KEY, PUBLIC_DATA_CREDIT, SITE_NAME } from "@/config/site"
 import { DetailToolbar } from "./detail-toolbar"
+import { ReceiptPanel } from "./receipt-panel"
 import { ReportDialog } from "./report-dialog"
 import { RestaurantMap } from "./restaurant-map"
 import { ReviewSheet } from "./review-sheet"
@@ -38,7 +40,7 @@ export async function RestaurantView({
   reviewPages?: number
 }) {
   const userId = await getUserId()
-  const [{ rows: reviews, total: reviewTotal }, tagCounts, allTags, myReview] = await Promise.all([
+  const [{ rows: reviews, total: reviewTotal, verified: verifiedTotal }, tagCounts, allTags, myReview] = await Promise.all([
     getReviews(r.id, reviewPages),
     getTagCounts(r.id),
     getTags(),
@@ -133,6 +135,7 @@ export async function RestaurantView({
               defaultOpen={openReview}
             />
           )}
+          {myReview ? <ReceiptPanel restaurantId={r.id} receipt={myReview.receipt} /> : null}
           {/* 위치는 점수 다음 (사람들은 점수를 보러 온다) */}
           <section aria-labelledby="location-heading" className="mt-8">
             <h2 id="location-heading" className="text-[15px] font-semibold">
@@ -161,6 +164,11 @@ export async function RestaurantView({
         <section aria-labelledby="reviews-heading" className="mt-8 md:mt-0">
           <h2 id="reviews-heading" className="text-lg font-bold">
             평가 <span className="tabular-nums">{reviewTotal.toLocaleString("ko-KR")}</span>개
+            {verifiedTotal ? (
+              <span className="ml-2 text-[15px] font-normal text-muted-foreground">
+                영수증 인증 <span className="tabular-nums">{verifiedTotal.toLocaleString("ko-KR")}</span>개
+              </span>
+            ) : null}
           </h2>
           {reviews.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed px-4 py-8 text-center text-[15px] text-muted-foreground">
@@ -181,7 +189,15 @@ export async function RestaurantView({
                     <span className="text-[15px] font-semibold">점</span>
                   </p>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] leading-7 font-semibold">{scoreLabel(v.taste_score)}</p>
+                    <p className="text-[15px] leading-7 font-semibold">
+                      {scoreLabel(v.taste_score)}
+                      {v.receipt_verified ? (
+                        <span className="ml-2 inline-flex items-center gap-1 border px-1.5 align-[1px] text-[12px] leading-5 font-medium text-muted-foreground">
+                          <ReceiptText aria-hidden className="size-3" />
+                          영수증 인증
+                        </span>
+                      ) : null}
+                    </p>
                     {v.review_tags.length ? (
                       <p className="text-sm text-muted-foreground">
                         {v.review_tags

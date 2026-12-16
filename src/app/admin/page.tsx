@@ -2,11 +2,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { isAdmin, requireUserId } from "@/lib/auth"
 import { formatDate } from "@/lib/rating/format"
+import { RECEIPT_BUCKET } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
-import { recomputeScores, resolveReport, setReviewHidden } from "./actions"
+import { decideReceipt, recomputeScores, resolveReport, setReviewHidden } from "./actions"
 import { MergeForm } from "./merge-form"
 
 export const metadata: Metadata = { title: "운영자", robots: { index: false } }
@@ -17,16 +20,28 @@ export default async function AdminPage() {
   if (!(await isAdmin())) notFound() // 운영자 화면이 있다는 것도 알리지 않는다
 
   const admin = createAdminClient()
-  const [reportsRes, reviewsRes] = await Promise.all([
+  const [reportsRes, reviewsRes, receiptsRes] = await Promise.all([
     admin.from("reports").select("id, target_type, target_id, reason, created_at").eq("status", "open").order("created_at").limit(50),
     admin
       .from("reviews")
       .select("id, taste_score, comment, is_valid, is_hidden, updated_at, users(nickname), restaurants(name, slug)")
       .order("updated_at", { ascending: false })
       .limit(30),
+    admin
+      .from("receipts")
+      .select("id, image_path, visit_date, name_found, created_at, reviews(taste_score, comment, users(nickname), restaurants(name, slug, address))")
+      .eq("status", "pending")
+      .order("created_at")
+      .limit(30),
   ])
   if (reportsRes.error) throw reportsRes.error
   if (reviewsRes.error) throw reviewsRes.error
+  if (receiptsRes.error) throw receiptsRes.error
+  const receipts = receiptsRes.data
+  // 비공개 버킷이라 10분짜리 서명 주소로만 본다
+  const receiptPaths = receipts.flatMap((r) => (r.image_path ? [r.image_path] : []))
+  const signed = receiptPaths.length ? (await admin.storage.from(RECEIPT_BUCKET).createSignedUrls(receiptPaths, 600)).data : null
+  const receiptUrl = new Map((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])))
   const reports = reportsRes.data
   const reviews = reviewsRes.data
 
@@ -89,6 +104,93 @@ export default async function AdminPage() {
                       <input type="hidden" name="reportId" value={rep.id} />
                       <Button type="submit" variant="outline" size="touch">
                         처리 완료
+                      </Button>
+                    </form>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="receipts" className="mt-10">
+        <h2 id="receipts" className="text-lg font-bold">
+          영수증 확인 <span className="font-normal text-muted-foreground">({receipts.length}건 대기)</span>
+        </h2>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          가게 이름과 날짜가 맞으면 인증합니다. 인증이든 거절이든 결정하면 사진은 지워집니다.
+        </p>
+        {receipts.length === 0 ? (
+          <p className="mt-2 text-[15px] text-muted-foreground">확인할 영수증이 없습니다.</p>
+        ) : (
+          <ul className="mt-2 divide-y rounded-xl border bg-card">
+            {receipts.map((rc) => {
+              const url = rc.image_path ? receiptUrl.get(rc.image_path) : undefined
+              const place = rc.reviews?.restaurants
+              return (
+                <li key={rc.id} className="space-y-3 p-4">
+                  <p className="text-[15px]">
+                    {place ? (
+                      <Link href={restaurantPath(place.slug)} className="font-medium underline-offset-4 hover:underline">
+                        {place.name}
+                      </Link>
+                    ) : (
+                      "내려간 가게"
+                    )}{" "}
+                    · <span className="font-bold tabular-nums">{rc.reviews?.taste_score}점</span>
+                  </p>
+                  {place ? <p className="text-sm text-muted-foreground">{place.address}</p> : null}
+                  <p className="text-[13px] text-muted-foreground">
+                    {rc.reviews?.users?.nickname} · {formatDate(rc.created_at)}에 올림 · 글자 읽기:{" "}
+                    {rc.name_found === null
+                      ? "안 함"
+                      : `가게 이름 ${rc.name_found ? "찾음" : "못 찾음"}, 날짜 ${rc.visit_date ?? "못 찾음"}`}
+                  </p>
+                  {url ? (
+                    <a href={url} target="_blank" rel="noreferrer" className="block w-fit border">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- 10분짜리 서명 주소라 이미지 최적화를 거치지 않는다 */}
+                      <img src={url} alt={`${place?.name ?? "가게"} 영수증 사진`} className="max-h-96 w-auto" />
+                    </a>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">사진을 불러오지 못했습니다.</p>
+                  )}
+                  <div className="flex flex-wrap items-end gap-3">
+                    <form action={decideReceipt} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="receiptId" value={rc.id} />
+                      <input type="hidden" name="decision" value="verify" />
+                      <div>
+                        <label htmlFor={`visit-${rc.id}`} className="text-sm font-medium">
+                          영수증 날짜
+                        </label>
+                        <Input id={`visit-${rc.id}`} name="visitDate" type="date" defaultValue={rc.visit_date ?? ""} className="mt-1 h-11 text-base" />
+                      </div>
+                      <Button type="submit" size="touch">
+                        인증하기
+                      </Button>
+                    </form>
+                    <form action={decideReceipt} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="receiptId" value={rc.id} />
+                      <input type="hidden" name="decision" value="reject" />
+                      <div>
+                        <label htmlFor={`reason-${rc.id}`} className="text-sm font-medium">
+                          거절 이유
+                        </label>
+                        <select
+                          id={`reason-${rc.id}`}
+                          name="reason"
+                          defaultValue={RECEIPT_REJECT_REASONS[0]}
+                          className="mt-1 h-11 w-full max-w-xs rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {RECEIPT_REJECT_REASONS.map((reason) => (
+                            <option key={reason} value={reason}>
+                              {reason}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <Button type="submit" variant="outline" size="touch">
+                        거절하기
                       </Button>
                     </form>
                   </div>
