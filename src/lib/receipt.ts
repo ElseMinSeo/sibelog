@@ -61,9 +61,21 @@ export function nameOnReceipt(text: string, restaurantName: string) {
   return name.length >= 2 && text.toLowerCase().replace(/[^0-9a-z가-힣]/g, "").includes(name)
 }
 
-/** 사람이 보지 않고 바로 인증해도 되는지: 가게 이름이 있고, 날짜가 기간 안. 아니면 운영자가 본다 (자동으로 거절하지 않는다). */
-export function canAutoVerify(facts: ReceiptFacts, nameFound: boolean, today: string, maxAgeDays: number) {
-  return nameFound && facts.date !== null && daysBetween(facts.date, today) <= maxAgeDays
+/** 바로 인증할 때 가게 이름(기호·띄어쓰기 뺀 글자 수)의 최소 길이. "김밥", "칼국수" 같은 짧은 이름은 다른 가게 영수증의 메뉴 줄에도 나온다. */
+export const AUTO_NAME_MIN = 4
+
+/**
+ * 사람이 보지 않고 바로 인증해도 되는지: 가게 이름이 충분히 길고 영수증에 있으며, 날짜가 기간 안이고, 카드 승인번호가 있다
+ * (승인번호가 없는 종이 메모·손글씨는 운영자가 본다). 아니면 운영자가 본다 (자동으로 거절하지 않는다).
+ */
+export function canAutoVerify(facts: ReceiptFacts, nameFound: boolean, restaurantName: string, today: string, maxAgeDays: number) {
+  return (
+    nameFound &&
+    normalizeName(restaurantName).length >= AUTO_NAME_MIN &&
+    facts.approvalNo !== null &&
+    facts.date !== null &&
+    daysBetween(facts.date, today) <= maxAgeDays
+  )
 }
 
 /** 사진 파일의 첫 바이트로 형식을 확인한다 (파일 이름·브라우저가 알려 준 형식은 믿지 않는다). */

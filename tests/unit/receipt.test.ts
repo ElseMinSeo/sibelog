@@ -81,14 +81,22 @@ describe("nameOnReceipt", () => {
 })
 
 describe("canAutoVerify", () => {
-  const facts = { date: "2026-09-17", approvalNo: null }
-  it("가게 이름이 있고 날짜가 기간 안이면 바로 인증한다", () => {
-    expect(canAutoVerify(facts, true, TODAY, 90)).toBe(true)
+  const facts = { date: "2026-09-17", approvalNo: "30012345" }
+  const name = "망원 손만두"
+  it("가게 이름이 있고 날짜가 기간 안이며 승인번호가 있으면 바로 인증한다", () => {
+    expect(canAutoVerify(facts, true, name, TODAY, 90)).toBe(true)
   })
-  it("기간을 넘었거나, 이름·날짜를 못 읽었으면 운영자에게 넘긴다", () => {
-    expect(canAutoVerify({ ...facts, date: "2026-09-16" }, true, TODAY, 90)).toBe(false)
-    expect(canAutoVerify(facts, false, TODAY, 90)).toBe(false)
-    expect(canAutoVerify({ ...facts, date: null }, true, TODAY, 90)).toBe(false)
+  it("기간을 넘었거나, 이름·날짜·승인번호를 못 읽었으면 운영자에게 넘긴다", () => {
+    expect(canAutoVerify({ ...facts, date: "2026-09-16" }, true, name, TODAY, 90)).toBe(false)
+    expect(canAutoVerify(facts, false, name, TODAY, 90)).toBe(false)
+    expect(canAutoVerify({ ...facts, date: null }, true, name, TODAY, 90)).toBe(false)
+    // 승인번호 없는 종이(손글씨 메모 등)
+    expect(canAutoVerify({ ...facts, approvalNo: null }, true, name, TODAY, 90)).toBe(false)
+  })
+  it("짧은 가게 이름은 다른 가게 영수증의 메뉴 줄에도 걸리므로 운영자에게 넘긴다", () => {
+    expect(nameOnReceipt("어느 분식\n칼국수 1 8,000", "칼국수")).toBe(true)
+    expect(canAutoVerify(facts, true, "칼국수", TODAY, 90)).toBe(false)
+    expect(canAutoVerify(facts, true, "김밥 (본점)", TODAY, 90)).toBe(false)
   })
 })
 

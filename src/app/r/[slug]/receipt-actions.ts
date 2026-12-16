@@ -1,6 +1,6 @@
 "use server"
 
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { RECEIPT_MAX_AGE_DAYS, RECEIPT_MAX_BYTES, RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
 import { overLimit } from "@/lib/rate-limit"
@@ -62,8 +62,9 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   }
   if (sameImage) return { ok: false, error: "이미 올린 적 있는 사진이에요. 영수증을 다시 찍어 올려 주세요." }
 
-  const path = `${userId}/${review.id}-${sha.slice(0, 16)}.${type.ext}`
-  const upload = await admin.storage.from(RECEIPT_BUCKET).upload(path, bytes, { contentType: type.mime, upsert: true })
+  // 올릴 때마다 다른 경로. 같은 사진을 동시에 두 번 보내면 늦은 쪽이 지우는 사진이 먼저 들어간 쪽 사진이 되지 않게
+  const path = `${userId}/${review.id}-${sha.slice(0, 16)}-${randomUUID().slice(0, 8)}.${type.ext}`
+  const upload = await admin.storage.from(RECEIPT_BUCKET).upload(path, bytes, { contentType: type.mime })
   if (upload.error) {
     console.error("uploadReceipt storage", upload.error)
     return { ok: false, error: FAILED }
@@ -87,7 +88,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   const today = todayKst()
   const facts = readReceipt(text, today)
   const nameFound = nameOnReceipt(text, review.restaurants.name)
-  const auto = canAutoVerify(facts, nameFound, today, RECEIPT_MAX_AGE_DAYS)
+  const auto = canAutoVerify(facts, nameFound, review.restaurants.name, today, RECEIPT_MAX_AGE_DAYS)
   const decidedAt = new Date().toISOString()
   const { error: updateError } = await admin
     .from("receipts")
