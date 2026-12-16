@@ -93,7 +93,7 @@ export function RegionChips({ items }: { items: BrowseCount[] }) {
         <li key={`${r.district}-${r.name}`}>
           <Link
             href={searchHref(regionQuery(r))}
-            className="lift inline-flex h-11 items-center gap-1.5 rounded-full border bg-card px-4 text-[15px] transition-colors hover:border-input hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="lift inline-flex h-11 items-center gap-1.5 border bg-card px-4 text-[15px] transition-colors hover:border-input hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {r.name}
             <span className="text-[13px] text-muted-foreground tabular-nums">{count.format(r.count)}</span>

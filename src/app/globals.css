@@ -68,7 +68,7 @@
   --border: #D7CFBE;
   --input: #89806C;
   --ring: #625C4F;
-  --radius: 0.75rem;
+  --radius: 0; /* 각진 모서리 (2026-12-16 사용자 요청). 둥글게 되돌리려면 0.75rem */
   /* 점수 강조색: 밤의 호박색을 뒤집은 파랑 */
   --score: #0B4FB0;
   --score-foreground: #F1EDE5;

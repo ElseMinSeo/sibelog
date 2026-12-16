@@ -58,8 +58,8 @@ export function DistributionBars({ dist, label = "점수 분포" }: { dist: read
           <span className="w-7 shrink-0 text-right tabular-nums" aria-hidden>
             {r.score}점
           </span>
-          <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-track" aria-hidden>
-            <span className="block h-full rounded-full bg-score" style={{ width: `${r.percent}%` }} />
+          <span className="h-2.5 flex-1 overflow-hidden bg-track" aria-hidden>
+            <span className="block h-full bg-score" style={{ width: `${r.percent}%` }} />
           </span>
           <span className="w-8 shrink-0 text-right tabular-nums" aria-hidden>
             {r.count}

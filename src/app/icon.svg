@@ -3,7 +3,7 @@
   <defs>
     <clipPath id="band"><rect x="0" y="132" width="512" height="248" /></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#0E121A" />
+  <rect width="512" height="512" fill="#0E121A" />
   <g clip-path="url(#band)" stroke="#EEE8DC" stroke-width="46" fill="none">
     <line x1="224" y1="96" x2="108" y2="424" />
     <line x1="182" y1="214" x2="322" y2="430" />

@@ -296,7 +296,7 @@ function TagChip({
       />
       <span
         className={cn(
-          "inline-flex h-11 items-center rounded-full border px-4 text-[15px] transition-colors select-none",
+          "inline-flex h-11 items-center border px-4 text-[15px] transition-colors select-none",
           disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted active:translate-y-px",
           "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
           // 고른 태그는 테두리·채움·굵기에 체크 표시까지 붙여, 색을 못 가려도 알 수 있게 한다

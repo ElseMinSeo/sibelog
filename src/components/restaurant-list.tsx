@@ -24,7 +24,7 @@ export function RestaurantList({ items, score = true }: { items: RestaurantListI
               <span className="block truncate text-[16px] font-semibold">
                 <span className="underline-draw">{r.name}</span>
                 {r.business_status === "closed" ? (
-                  <span className="ml-1.5 rounded border px-1.5 py-px align-[2px] text-[13px] font-medium text-muted-foreground">폐업</span>
+                  <span className="ml-1.5 border px-1.5 py-px align-[2px] text-[13px] font-medium text-muted-foreground">폐업</span>
                 ) : null}
               </span>
               <span className="block truncate text-[13px] text-muted-foreground">

@@ -72,12 +72,12 @@ typography:
     fontWeight: 500
     lineHeight: 1.6
 rounded:
-  sm: "7.2px"
-  md: "9.6px"
-  lg: "12px"
-  xl: "16.8px"
-  2xl: "21.6px"
-  full: "9999px"
+  sm: "0px"
+  md: "0px"
+  lg: "0px"
+  xl: "0px"
+  2xl: "0px"
+  full: "0px"
 spacing:
   unit: "4px"
   gutter: "16px"
@@ -151,7 +151,7 @@ Colors: primary: night-score #F4B04F; neutral: night-background #0E121A; error: 
 Fonts: Pretendard Variable (display, score, headline, title, body, body-sm, meta, tab-label)
 Type sizes: display 38px, score 40px, headline 28px, title 20px, body 16px, body-sm 15px, meta 13px, tab-label 12px
 Spacing: unit 4px, gutter 16px, gutter-md 24px, section 48px, section-md 64px, container 1152px, touch 44px, cta 48px, header 56px, tabbar 64px
-Radius: sm 7.2px, md 9.6px, lg 12px, xl 16.8px, 2xl 21.6px, full 9999px
+Radius: 0 everywhere (square corners, 2026-12-16)
 North Star: "퇴근길 정류장의 행선지 판"
 Rules:
 - The 한 등불 Rule. 강조색은 하나, 점수에만 쓴다.

@@ -72,12 +72,12 @@ typography:
     fontWeight: 500
     lineHeight: 1.6
 rounded:
-  sm: "7.2px"
-  md: "9.6px"
-  lg: "12px"
-  xl: "16.8px"
-  2xl: "21.6px"
-  full: "9999px"
+  sm: "0px"
+  md: "0px"
+  lg: "0px"
+  xl: "0px"
+  2xl: "0px"
+  full: "0px"
 spacing:
   unit: "4px"
   gutter: "16px"
@@ -269,11 +269,12 @@ components:
 
 ## Shapes
 
-- 모서리 기준값 `--radius: 0.75rem` 하나에서 나온다: 버튼·입력 `lg`(12px), 카드·타일·목록·지도 `xl`(16.8px), 홈 첫 구역 `2xl`(21.6px),
-  태그·동네 칩 `full`.
+- 모서리는 모두 각지다 (2026-12-16 사용자 요청: 둥근 모서리가 AI가 만든 티를 낸다). 기준값 `--radius: 0` 하나로 버튼·입력·카드·타일·목록·지도·
+  시트·대화창·알림이 함께 각진다. 태그·동네 칩, 분포 막대, '폐업' 표시도 각지다. 코드의 `rounded-lg` 같은 클래스는 남겨 두어
+  `--radius`만 되돌리면 다시 둥글어진다 (칩·막대·표시는 `rounded-full`·`rounded`를 다시 붙여야 한다).
 - 선은 언제나 1px. 동네 줄 목록은 줄마다 아래 1px 선(정류장 목록).
 - 터치 영역 44px 이상: 버튼 `touch`(44px), `cta`(48px), 점수 버튼 56px, 태그·동네 칩 44px, 탭 64px, 머리말 메뉴·로고·신고 링크도 44px.
-- **앱 아이콘 '시':** 밤 바탕색(`#0E121A`) 둥근 네모(512 기준 모서리 112) 위에 따뜻한 흰색(`#EEE8DC`) 획 둘과 가로 막대 하나로 그린 '시'.
+- **앱 아이콘 '시':** 밤 바탕색(`#0E121A`) 각진 네모 위에 따뜻한 흰색(`#EEE8DC`) 획 둘과 가로 막대 하나로 그린 '시'.
   `src/app/icon.svg`(탭), `apple-icon.png`(180), `public/icons/` 192·512·여백 둔 512(maskable, 글자 0.8배). 출처는 `public/icons/README.md`.
 
 ## Components
