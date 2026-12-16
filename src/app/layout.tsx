@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { cookies } from "next/headers"
 import Link from "next/link"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
@@ -10,8 +9,9 @@ import { SiteHeader } from "@/components/site-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
 import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
-import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/config/theme"
+import { THEME_COLOR } from "@/config/theme"
 import { getUserId } from "@/lib/auth"
+import { getTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
@@ -20,10 +20,6 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   // 홈 화면에 추가 (아이폰). 안드로이드는 app/manifest.ts
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
-}
-
-async function getTheme() {
-  return parseTheme((await cookies()).get(THEME_COOKIE)?.value)
 }
 
 export async function generateViewport(): Promise<Viewport> {

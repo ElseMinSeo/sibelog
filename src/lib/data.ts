@@ -1,15 +1,28 @@
 import "server-only"
 import { cache } from "react"
 import { createClient } from "@/lib/supabase/server"
+import type { Theme } from "@/config/theme"
+import { exposureOf, pickByExposure } from "@/lib/exposure"
 import type { Tag, TagCount } from "@/lib/rating/tags"
 
 // 화면에서 읽는 데이터. 모두 사용자 권한(RLS)으로 읽는다. 쓰기는 각 actions.ts에서.
 
-export type Category = { id: number; name: string; parent_id: number | null; sort_order: number }
+export type Category = {
+  id: number
+  name: string
+  parent_id: number | null
+  sort_order: number
+  /** 밤·낮 테마별 홈 노출 단계 (맨 위 분류에만 쓴다, src/lib/exposure.ts) */
+  day_exposure: number
+  night_exposure: number
+}
 
 export const getCategories = cache(async (): Promise<Category[]> => {
   const supabase = await createClient()
-  const { data, error } = await supabase.from("categories").select("id, name, parent_id, sort_order").order("sort_order")
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name, parent_id, sort_order, day_exposure, night_exposure")
+    .order("sort_order")
   if (error) throw error
   return data
 })
@@ -151,36 +164,23 @@ export async function searchRestaurants(query: string, pages = 1) {
   return { rows: data, total: count ?? data.length }
 }
 
-/** 홈: 점수 순 (돈은 순서에 닿지 않는다, SPEC §12). */
-export async function topRestaurants(limit = 10) {
+/**
+ * 홈 추천 두 목록: "점수 높은 가게"(점수 순)와 "첫 평가를 기다리는 가게"(직접 등록한 가게·새 가게 순).
+ * 분류마다 몇 곳씩 넣을지는 지금 테마의 노출 단계로 정한다 (src/lib/exposure.ts). 돈은 순서에 닿지 않는다 (SPEC §12).
+ */
+export async function homePicks(theme: Theme, topCount = 10, unratedCount = 6) {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("restaurant_list")
-    .select(LIST_COLUMNS)
-    .gt("review_count", 0)
-    .eq("business_status", "open")
-    .order("bayesian_score", { ascending: false })
-    .limit(limit)
+  const [categories, { data, error }] = await Promise.all([
+    getCategories(),
+    supabase.rpc("home_candidates", { p_per_category: Math.max(topCount, unratedCount) }),
+  ])
   if (error) throw error
-  return data
+  const level = new Map(categories.map((c) => [c.id, exposureOf(c, theme)]))
+  const pick = (rows: typeof data, n: number) => pickByExposure(rows, (r) => r.top_category_id, (g) => level.get(g) ?? 2, n)
+  return { top: pick(data.filter((r) => r.rated), topCount), unrated: pick(data.filter((r) => !r.rated), unratedCount) }
 }
 
-/** 홈: 아직 평가가 없는 가게 (첫 평가자를 부르기, SPEC §11). 사람이 직접 등록한 가게가 먼저. */
-export async function unratedRestaurants(limit = 6) {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("restaurant_list")
-    .select(LIST_COLUMNS)
-    .eq("review_count", 0)
-    .eq("business_status", "open")
-    .order("source", { ascending: false }) // 'user' > 'public_data'
-    .order("created_at", { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  return data
-}
-
-export type RestaurantListItem = Awaited<ReturnType<typeof topRestaurants>>[number]
+export type RestaurantListItem = Awaited<ReturnType<typeof searchRestaurants>>["rows"][number]
 
 export type BrowseCount = { district: string | null; name: string; count: number }
 

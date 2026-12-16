@@ -8,7 +8,9 @@ import { RestaurantList } from "@/components/restaurant-list"
 import { SearchForm } from "@/components/search-form"
 import { ListSkeleton, LoadingPage, Skeleton } from "@/components/skeleton"
 import { SCORE_LABELS } from "@/config/rating"
-import { browseCounts, topRestaurants, unratedRestaurants } from "@/lib/data"
+import { browseCounts, getCategories, homePicks } from "@/lib/data"
+import { exposureOf } from "@/lib/exposure"
+import { getTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 const BIG_REGIONS = 6
@@ -62,8 +64,14 @@ function BrowseSkeleton() {
 }
 
 async function Browse() {
-  const [top, unrated, counts] = await Promise.all([topRestaurants(10), unratedRestaurants(6), browseCounts()])
+  const theme = await getTheme()
+  const [{ top, unrated }, counts, categories] = await Promise.all([homePicks(theme), browseCounts(), getCategories()])
   const total = counts.regions.reduce((sum, r) => sum + r.count, 0)
+  // 밤·낮 테마별 노출 (사용자 요청 2026-12-16): "종류로 찾기"는 많이 → 빼기 순 (같으면 정해 둔 순서), 빼기도 남긴다
+  const level = new Map(categories.filter((c) => c.parent_id === null).map((c) => [c.name, exposureOf(c, theme)]))
+  const byExposure = [...counts.categories].sort((a, b) => (level.get(b.name) ?? 2) - (level.get(a.name) ?? 2))
+  const featured = categories.filter((c) => c.parent_id === null && exposureOf(c, theme) === 3).map((c) => c.name)
+  const topNote = featured.length ? `${theme === "night" ? "밤" : "낮"}에는 ${withObject(featured.join("·"))} 더 많이 보여 줍니다` : null
   const bigRegions = counts.regions.slice(0, BIG_REGIONS)
   const otherRegions = counts.regions.slice(BIG_REGIONS)
 
@@ -93,13 +101,13 @@ async function Browse() {
       {counts.categories.length ? (
         <section aria-labelledby="categories-heading" className="mt-12 md:mt-16">
           <SectionHead id="categories-heading" title="종류로 찾기" />
-          <CategoryTiles items={counts.categories} />
+          <CategoryTiles items={byExposure} />
         </section>
       ) : null}
 
       <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
         <section aria-labelledby="top-heading">
-          <SectionHead id="top-heading" title="점수 높은 가게" />
+          <SectionHead id="top-heading" title="점수 높은 가게" note={topNote} />
           {top.length ? (
             <RestaurantList items={top} />
           ) : (
@@ -181,6 +189,12 @@ function ScaleRows({ className }: { className?: string }) {
         ))}
     </dl>
   )
+}
+
+/** 낱말 + 을/를 (마지막 글자에 받침이 있으면 을) */
+function withObject(word: string) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  return word + (code >= 0 && code < 11172 && code % 28 !== 0 ? "을" : "를")
 }
 
 /** 구획 제목: 위에 1px 선을 그어 정류장 안내판처럼 칸을 나눈다. */

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { BAYES_C, RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { isAdmin } from "@/lib/auth"
+import { isExposure } from "@/lib/exposure"
 import { removeReceiptImages } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { parseRestaurantRef } from "@/lib/url"
@@ -104,4 +105,24 @@ export async function decideReceipt(fd: FormData) {
   if (error) throw error
   if (receipt.image_path) await removeReceiptImages(admin, [receipt.image_path])
   revalidatePath("/admin")
+}
+
+/** 밤·낮 테마별 분류 노출 단계 (홈 추천 목록의 몫, "종류로 찾기" 순서). 맨 위 분류만. 칸 하나라도 이상하면 저장하지 않는다. */
+export async function saveExposure(fd: FormData) {
+  const admin = await guard()
+  const { data: tops, error: readError } = await admin.from("categories").select("id").is("parent_id", null)
+  if (readError) throw readError
+  const level = (key: string) => {
+    const v = fd.get(key)
+    return typeof v === "string" && /^\d$/.test(v) && isExposure(Number(v)) ? Number(v) : null
+  }
+  const rows = tops.map(({ id }) => ({ id, day: level(`day-${id}`), night: level(`night-${id}`) }))
+  if (rows.some((r) => r.day === null || r.night === null)) return
+  const results = await Promise.all(
+    rows.map((r) => admin.from("categories").update({ day_exposure: r.day!, night_exposure: r.night! }).eq("id", r.id)),
+  )
+  const failed = results.find((r) => r.error)?.error
+  if (failed) throw failed
+  revalidatePath("/admin")
+  revalidatePath("/")
 }

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "categories": {
                   Row: {
-                    "created_at": string,"id": number,"name": string,"parent_id": number | null,"sort_order": number
+                    "created_at": string,"day_exposure": number,"id": number,"name": string,"night_exposure": number,"parent_id": number | null,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"name": string,"parent_id"?: number | null,"sort_order"?: number
+                    "created_at"?: string,"day_exposure"?: number,"id"?: never,"name": string,"night_exposure"?: number,"parent_id"?: number | null,"sort_order"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"name"?: string,"parent_id"?: number | null,"sort_order"?: number
+                    "created_at"?: string,"day_exposure"?: number,"id"?: never,"name"?: string,"night_exposure"?: number,"parent_id"?: number | null,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -296,6 +296,11 @@ isOneToOne: false
 "duplicate_candidates":
 { Args: { "p_district": string,"p_limit"?: number,"p_name": string }; Returns: {
               "address": string,"id": number,"name": string,"slug": string
+            }[]
+                           },
+"home_candidates":
+{ Args: { "p_per_category"?: number }; Returns: {
+              "bayesian_score": number,"business_status": string,"category_name": string,"district": string,"id": number,"name": string,"price_band": number,"rated": boolean,"region": string,"review_count": number,"slug": string,"top_category_id": number
             }[]
                            },
 "import_public_restaurants":

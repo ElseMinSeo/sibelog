@@ -70,7 +70,7 @@ export function RegionRows({ items, id }: { items: BrowseCount[]; id?: string })
 /** 종류 7개: 폰·태블릿은 옆으로 넘기는 한 줄, 넓은 화면은 7칸. */
 export function CategoryTiles({ items }: { items: BrowseCount[] }) {
   return (
-    <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-0.5 pb-2 md:-mx-6 md:scroll-px-6 md:gap-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-7 lg:overflow-visible lg:px-0 lg:pb-0">
+    <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-0.5 pb-2 md:-mx-6 md:scroll-px-6 md:gap-3 md:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:overflow-visible lg:px-0 lg:pb-0">
       {items.map((c) => (
         <li key={c.name} className="w-32 shrink-0 snap-start md:w-36 lg:w-auto">
           <Link href={searchHref(c.name)} className={cn(tile, "h-full min-h-24 flex-col justify-between p-4")}>

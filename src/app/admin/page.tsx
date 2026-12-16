@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { isAdmin, requireUserId } from "@/lib/auth"
+import { EXPOSURE_LABELS, exposureOf, exposureQuotas } from "@/lib/exposure"
 import { formatDate } from "@/lib/rating/format"
 import { RECEIPT_BUCKET } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
-import { decideReceipt, recomputeScores, resolveReport, setReviewHidden } from "./actions"
+import { decideReceipt, recomputeScores, resolveReport, saveExposure, setReviewHidden } from "./actions"
 import { MergeForm } from "./merge-form"
 
 export const metadata: Metadata = { title: "운영자", robots: { index: false } }
@@ -20,7 +21,7 @@ export default async function AdminPage() {
   if (!(await isAdmin())) notFound() // 운영자 화면이 있다는 것도 알리지 않는다
 
   const admin = createAdminClient()
-  const [reportsRes, reviewsRes, receiptsRes] = await Promise.all([
+  const [reportsRes, reviewsRes, receiptsRes, topsRes] = await Promise.all([
     admin.from("reports").select("id, target_type, target_id, reason, created_at").eq("status", "open").order("created_at").limit(50),
     admin
       .from("reviews")
@@ -33,10 +34,18 @@ export default async function AdminPage() {
       .eq("status", "pending")
       .order("created_at")
       .limit(30),
+    admin.from("categories").select("id, name, day_exposure, night_exposure").is("parent_id", null).order("sort_order"),
   ])
   if (reportsRes.error) throw reportsRes.error
   if (reviewsRes.error) throw reviewsRes.error
   if (receiptsRes.error) throw receiptsRes.error
+  if (topsRes.error) throw topsRes.error
+  const tops = topsRes.data
+  // 옆에 보이는 "약 N곳": 점수 높은 가게 10곳 가운데 그 분류 몫 (모든 분류에 가게가 넉넉할 때)
+  const quota = {
+    day: exposureQuotas(tops.map((c) => exposureOf(c, "day")), 10),
+    night: exposureQuotas(tops.map((c) => exposureOf(c, "night")), 10),
+  }
   const receipts = receiptsRes.data
   // 비공개 버킷이라 10분짜리 서명 주소로만 본다
   const receiptPaths = receipts.flatMap((r) => (r.image_path ? [r.image_path] : []))
@@ -245,6 +254,71 @@ export default async function AdminPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="exposure" className="mt-10">
+        <h2 id="exposure" className="text-lg font-bold">
+          밤·낮 추천 비중
+        </h2>
+        <p className="mt-1 mb-3 text-[15px] text-muted-foreground">
+          홈의 &lsquo;점수 높은 가게&rsquo;·&lsquo;첫 평가를 기다리는 가게&rsquo;에 분류마다 몇 곳씩 넣을지, &lsquo;종류로 찾기&rsquo;를
+          어떤 순서로 둘지 테마마다 정합니다. 옆 숫자는 점수 높은 가게 10곳 가운데 그 분류 몫이고, 가게가 모자란 분류의 자리는
+          다른 분류가 채웁니다. &lsquo;빼기&rsquo;는 추천 목록에서만 빠지고 검색에는 남습니다. 하위 분류는 위 분류를 따릅니다.
+        </p>
+        <form
+          key={tops.map((c) => `${c.day_exposure}${c.night_exposure}`).join("")}
+          action={saveExposure}
+          className="rounded-xl border bg-card"
+        >
+          <table className="w-full text-[15px]">
+            <thead>
+              <tr className="border-b text-left text-sm text-muted-foreground">
+                <th scope="col" className="px-4 py-2 font-medium">
+                  분류
+                </th>
+                <th scope="col" className="px-2 py-2 font-medium">
+                  낮
+                </th>
+                <th scope="col" className="px-2 py-2 font-medium">
+                  밤
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {tops.map((c, i) => (
+                <tr key={c.id}>
+                  <th scope="row" className="px-4 py-2 text-left font-medium">
+                    {c.name}
+                  </th>
+                  {(["day", "night"] as const).map((t) => (
+                    <td key={t} className="px-2 py-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <select
+                          name={`${t}-${c.id}`}
+                          aria-label={`${c.name} ${t === "day" ? "낮" : "밤"}`}
+                          defaultValue={exposureOf(c, t)}
+                          className="h-11 w-24 rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {EXPOSURE_LABELS.map((label, v) => (
+                            <option key={v} value={v}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="text-[13px] text-muted-foreground tabular-nums">약 {quota[t][i]}곳</span>
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="border-t p-4">
+            <Button type="submit" size="touch">
+              비중 저장하기
+            </Button>
+          </div>
+        </form>
       </section>
 
       <section aria-labelledby="recompute" className="mt-10">
