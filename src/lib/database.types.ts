@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "created_at": string,"id": string,"login_provider": string | null,"nickname": string,"tier": number,"valid_review_count": number
+                    "created_at": string,"id": string,"login_provider": string | null,"nickname": string,"nickname_changed_at": string | null,"tier": number,"valid_review_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"login_provider"?: string | null,"nickname": string,"tier"?: number,"valid_review_count"?: number
+                    "created_at"?: string,"id": string,"login_provider"?: string | null,"nickname": string,"nickname_changed_at"?: string | null,"tier"?: number,"valid_review_count"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"login_provider"?: string | null,"nickname"?: string,"tier"?: number,"valid_review_count"?: number
+                    "created_at"?: string,"id"?: string,"login_provider"?: string | null,"nickname"?: string,"nickname_changed_at"?: string | null,"tier"?: number,"valid_review_count"?: number
                   }
                   Relationships: [
                     
@@ -263,6 +263,9 @@ isOneToOne: false
           Functions: {
             "am_i_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"delete_user_reviews":
+{ Args: { "p_bayes_c": number,"p_user_id": string }; Returns: number
                            },
 "duplicate_candidates":
 { Args: { "p_district": string,"p_limit"?: number,"p_name": string }; Returns: {

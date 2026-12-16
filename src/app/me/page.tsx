@@ -7,6 +7,7 @@ import { formatDate, scoreLabel } from "@/lib/rating/format"
 import { createClient } from "@/lib/supabase/server"
 import { restaurantPath } from "@/lib/url"
 import { signOut } from "../login/actions"
+import { DeleteAccountDialog, NicknameDialog } from "./account-dialogs"
 
 export const metadata: Metadata = { title: "내 평가", robots: { index: false } }
 
@@ -32,7 +33,10 @@ export default async function MePage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">내 평가</h1>
-          <p className="mt-0.5 text-[15px] text-muted-foreground">{me?.nickname}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] text-muted-foreground">
+            <span>{me?.nickname}</span>
+            {me ? <NicknameDialog nickname={me.nickname} /> : null}
+          </p>
         </div>
         <form action={signOut}>
           <Button type="submit" variant="outline" size="touch">
@@ -102,6 +106,17 @@ export default async function MePage() {
           </section>
         </>
       )}
+
+      {/* 스토어 앱 심사는 앱 밖(웹)에서도 계정을 지울 수 있는 주소를 요구한다: /me#account */}
+      <section id="account" aria-labelledby="my-account" className="mt-10 scroll-mt-20 border-t pt-6">
+        <h2 id="my-account" className="text-xl font-bold tracking-tight">
+          계정
+        </h2>
+        <p className="mt-1 text-[15px] text-muted-foreground">계정을 지우면 남긴 평가도 함께 지워집니다.</p>
+        <div className="mt-4">
+          <DeleteAccountDialog reviewCount={reviews.length} />
+        </div>
+      </section>
     </div>
   )
 }

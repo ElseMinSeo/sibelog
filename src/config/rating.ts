@@ -35,6 +35,16 @@ export const SCORE_LABELS = [
   "이것 하나 먹으러 멀리 갈 만하다",
 ] as const
 
+/** 가격 대비 0~5. 맛 점수와 같은 결로, 낸 돈에 비해 어땠는지만 말한다. */
+export const VALUE_LABELS = [
+  "돈이 아깝다",
+  "값보다 조금 아쉽다",
+  "낸 만큼 먹었다",
+  "값에 비해 괜찮다",
+  "이 값이면 싸다",
+  "이 값에 이게 나오나 싶다",
+] as const
+
 /** 가격대 1~5 (SPEC §5는 양끝만 정함. 가운데 세 칸은 초안). 1인 기준. */
 export const PRICE_BANDS = [
   { value: 1, label: "1만원 미만" },

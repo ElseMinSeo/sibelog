@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { COMMENT_MAX, MAX_TAGS } from "@/config/rating"
+import { COMMENT_MAX, MAX_TAGS, VALUE_LABELS } from "@/config/rating"
 import { scoreLabel } from "@/lib/rating/format"
 import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
 import type { Tag } from "@/lib/rating/tags"
@@ -223,6 +223,7 @@ function ReviewForm({
               legend="가격 대비 (0~5)"
               options={[0, 1, 2, 3, 4, 5].map((v) => ({ value: String(v), label: String(v) }))}
               defaultValue={myReview?.value_score === null || myReview?.value_score === undefined ? "" : String(myReview.value_score)}
+              hint={(v) => (v === "" ? `0 ${VALUE_LABELS[0]} ~ 5 ${VALUE_LABELS[5]}` : `${v}점: ${VALUE_LABELS[Number(v)]}`)}
             />
 
             <OptionalRadios
@@ -314,11 +315,13 @@ function OptionalRadios({
   legend,
   options,
   defaultValue,
+  hint,
 }: {
   name: string
   legend: string
   options: { value: string; label: string }[]
   defaultValue: string
+  hint?: (value: string) => string
 }) {
   const [value, setValue] = useState(defaultValue)
   return (
@@ -350,6 +353,11 @@ function OptionalRadios({
           </label>
         ))}
       </div>
+      {hint ? (
+        <p aria-live="polite" className="mt-2 text-sm text-muted-foreground">
+          {hint(value)}
+        </p>
+      ) : null}
     </fieldset>
   )
 }
