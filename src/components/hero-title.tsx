@@ -4,9 +4,10 @@ import { Pause, Play } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 
-// 홈 첫 제목 (2026-12-16 사용자 문구). 2.5초마다 왼쪽으로 밀려 넘어간다.
+// 홈 첫 제목 (2026-12-16 사용자 문구). 4초마다 왼쪽으로 밀려 넘어간다.
+// 넘어가는 움직임은 1.2초, 천천히 출발해 가운데서 미끄러지고 부드럽게 멈춘다 (사용자 요청: 묵직하고 부드럽게).
 const TITLES = ["한 끼의 가치를 평가하다.", "맛의 본질에 집중하다.", "한 접시를 더 깊이 바라보다."]
-const INTERVAL_MS = 2500
+const INTERVAL_MS = 4000
 
 /**
  * 세 제목을 한 칸에 겹쳐 두고 하나만 보인다 (가장 긴 제목 높이로 고정돼 넘어갈 때 아래 내용이 들썩이지 않는다).
@@ -35,7 +36,7 @@ export function HeroTitle({ className }: { className?: string }) {
               <span
                 key={title}
                 className={cn(
-                  "col-start-1 row-start-1 text-balance transition-[translate,opacity] duration-500 ease-out-soft motion-reduce:transition-none",
+                  "col-start-1 row-start-1 text-balance transition-[translate,opacity] duration-[1200ms] ease-[cubic-bezier(0.76,0,0.24,1)] motion-reduce:transition-none",
                   // 한 칸 너비만큼 밀어 두 제목이 겹치지 않게
                   offset === 0 ? "translate-x-0 opacity-100" : offset === 1 ? "translate-x-full opacity-0" : "-translate-x-full opacity-0",
                 )}
