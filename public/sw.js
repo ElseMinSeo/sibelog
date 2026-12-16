@@ -1,6 +1,6 @@
 // 시베로그 서비스 워커: 연결이 끊긴 채 화면을 열면 브라우저 오류 대신 offline.html을 보여 준다.
 // 페이지나 데이터는 저장하지 않는다 (점수는 늘 새로 받아야 한다). 바꾸면 CACHE 이름의 숫자를 올린다.
-const CACHE = "sibelog-offline-1"
+const CACHE = "sibelog-offline-2"
 const OFFLINE = "/offline.html"
 
 self.addEventListener("install", (event) => {

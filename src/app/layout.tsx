@@ -6,6 +6,7 @@ import { BrandMark } from "@/components/brand-mark"
 import { BottomTabs, HeaderNav, HereLink } from "@/components/nav-links"
 import { ServiceWorker } from "@/components/service-worker"
 import { SiteHeader } from "@/components/site-header"
+import { StyleNonce } from "@/components/style-nonce"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Toaster } from "@/components/ui/sonner"
 import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME } from "@/config/site"
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <BottomTabs loggedIn={Boolean(userId)} />
         <Toaster position="top-center" />
         <ServiceWorker />
+        <StyleNonce />
       </body>
     </html>
   )

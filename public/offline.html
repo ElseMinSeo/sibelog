@@ -5,8 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>연결이 끊겼습니다 | 시베로그</title>
     <!-- 서비스 워커가 연결이 끊겼을 때만 보여 주는 화면. 글꼴·스크립트를 따로 받지 않게 이 파일 하나로 끝낸다. -->
+    <!-- 인라인 스크립트·스타일은 next.config.ts가 내용 해시로 CSP에 넣는다. onclick 같은 속성 대신 여기서 건다. -->
     <script>
       if (/(?:^|;\s*)theme=day(?:;|$)/.test(document.cookie)) document.documentElement.className = ""
+      document.addEventListener("click", (e) => {
+        if (e.target instanceof Element && e.target.closest("[data-reload]")) location.reload()
+      })
     </script>
     <style>
       :root {
@@ -79,7 +83,7 @@
     <main>
       <h1>연결이 끊겼습니다</h1>
       <p>인터넷에 연결되면 다시 불러와 주세요.</p>
-      <button type="button" onclick="location.reload()">다시 불러오기</button>
+      <button type="button" data-reload>다시 불러오기</button>
     </main>
   </body>
 </html>
