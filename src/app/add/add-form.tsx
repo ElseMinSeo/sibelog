@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useEffect } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PRICE_BANDS } from "@/config/rating"
@@ -13,7 +13,7 @@ import { addRestaurant, type AddState } from "./actions"
 
 type Group = { top: Category; children: Category[] }
 type FormState = (Exclude<AddState, null> & { values: Values }) | null
-type Values = Partial<Record<"name" | "address" | "categoryId" | "priceBand" | "branchOf", string>>
+type Values = Partial<Record<"franchise" | "name" | "branchName" | "address" | "categoryId" | "priceBand", string>>
 
 export function AddForm({ groups }: { groups: Group[] }) {
   // React는 액션이 끝나면 폼을 비운다. 고칠 때 다시 적지 않도록 보낸 값을 상태에 남겨 기본값으로 쓴다.
@@ -32,18 +32,40 @@ export function AddForm({ groups }: { groups: Group[] }) {
   const duplicates = state && "duplicates" in state ? state.duplicates : null
   const fields = state && "fields" in state ? state.fields : undefined
   const fieldError = (key: NonNullable<typeof field>) => fields?.[key] ?? (field === key ? error : undefined)
+  // 프랜차이즈를 고르면 이름 칸이 브랜드 칸이 되고, 지점 이름 칸이 나온다
+  const [franchise, setFranchise] = useState(last.franchise)
 
-  // 틀린 칸이 있으면 첫 칸으로 커서를 옮긴다 (가격대는 첫 단추)
+  // 틀린 칸이 있으면 첫 칸으로 커서를 옮긴다 (단추 묶음은 첫 단추)
   useEffect(() => {
     if (!field) return
-    const el = field === "priceBand" ? document.querySelector<HTMLElement>('input[name="priceBand"]') : document.getElementById(field)
+    const el =
+      field === "priceBand" || field === "franchise"
+        ? document.querySelector<HTMLElement>(`input[name="${field}"]`)
+        : document.getElementById(field)
     el?.focus({ focusVisible: true } as FocusOptions) // 단추는 마우스로 누른 뒤에도 초점 테두리가 보이게
   }, [state, field])
 
   return (
     <form action={formAction} className="mt-6 space-y-5" noValidate>
+      <Choices
+        name="franchise"
+        legend="프랜차이즈 가게인가요?"
+        options={[
+          { value: "no", label: "아니요" },
+          { value: "yes", label: "예, 지점이에요" },
+        ]}
+        defaultValue={last.franchise}
+        onChange={setFranchise}
+        error={fieldError("franchise")}
+        className="grid-cols-2"
+      />
 
-      <Field id="name" label="가게 이름" error={fieldError("name")}>
+      <Field
+        id="name"
+        label={franchise === "yes" ? "브랜드 이름" : "가게 이름"}
+        hint={franchise === "yes" ? "지점은 빼고 적어 주세요." : undefined}
+        error={fieldError("name")}
+      >
         <Input
           id="name"
           name="name"
@@ -52,12 +74,30 @@ export function AddForm({ groups }: { groups: Group[] }) {
           autoComplete="off"
           defaultValue={last.name}
           key={`name-${last.name}`}
-          placeholder="예: 연희동 손만두"
+          placeholder={franchise === "yes" ? "예: 교촌치킨" : "예: 연희동 손만두"}
           aria-invalid={Boolean(fieldError("name")) || undefined}
           aria-describedby={fieldError("name") ? "name-error" : undefined}
           className="h-12 text-base"
         />
       </Field>
+
+      {franchise === "yes" ? (
+        <Field id="branchName" label="지점 이름" hint="평가는 이 지점만 따로 받습니다." error={fieldError("branchName")}>
+          <Input
+            id="branchName"
+            name="branchName"
+            required
+            maxLength={30}
+            autoComplete="off"
+            defaultValue={last.branchName}
+            key={`branchName-${last.branchName}`}
+            placeholder="예: 망원점"
+            aria-invalid={Boolean(fieldError("branchName")) || undefined}
+            aria-describedby={fieldError("branchName") ? "branchName-error" : undefined}
+            className="h-12 text-base"
+          />
+        </Field>
+      ) : null}
 
       <Field
         id="address"
@@ -107,50 +147,14 @@ export function AddForm({ groups }: { groups: Group[] }) {
         </select>
       </Field>
 
-      <fieldset>
-        <legend className="text-[15px] font-semibold">1인 가격대</legend>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {PRICE_BANDS.map((b) => (
-            <label key={b.value} className="relative">
-              <input
-                type="radio"
-                name="priceBand"
-                value={b.value}
-                required
-                defaultChecked={last.priceBand === String(b.value)}
-                aria-describedby={fieldError("priceBand") ? "priceBand-error" : undefined}
-                className="peer sr-only"
-              />
-              <span
-                className={cn(
-                  "flex h-11 cursor-pointer items-center justify-center rounded-lg border text-[15px] transition-colors select-none",
-                  "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
-                  "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
-                )}
-              >
-                {b.label}
-              </span>
-            </label>
-          ))}
-        </div>
-        {fieldError("priceBand") ? (
-          <p id="priceBand-error" className="mt-1.5 text-sm font-medium text-destructive">
-            {fieldError("priceBand")}
-          </p>
-        ) : null}
-      </fieldset>
-
-      <Field id="branchOf" label="프랜차이즈 브랜드 (지점이면)" hint="예: ○○국밥. 평가는 이 지점만 따로 받습니다.">
-        <Input
-          id="branchOf"
-          name="branchOf"
-          maxLength={60}
-          autoComplete="off"
-          defaultValue={last.branchOf}
-          key={`branch-${last.branchOf}`}
-          className="h-12 text-base"
-        />
-      </Field>
+      <Choices
+        name="priceBand"
+        legend="1인 가격대"
+        options={PRICE_BANDS.map((b) => ({ value: String(b.value), label: b.label }))}
+        defaultValue={last.priceBand}
+        error={fieldError("priceBand")}
+        className="grid-cols-2 sm:grid-cols-3"
+      />
 
       {error && !field ? (
         <p role="alert" className="text-sm font-medium text-destructive">
@@ -223,5 +227,60 @@ function Field({
         </p>
       ) : null}
     </div>
+  )
+}
+
+/** 하나만 고르는 단추 묶음 (프랜차이즈, 가격대). 고른 단추는 키캡 모양. */
+function Choices({
+  name,
+  legend,
+  options,
+  defaultValue,
+  onChange,
+  error,
+  className,
+}: {
+  name: string
+  legend: string
+  options: { value: string; label: string }[]
+  defaultValue?: string
+  onChange?: (value: string) => void
+  error?: string
+  className?: string
+}) {
+  return (
+    <fieldset>
+      <legend className="text-[15px] font-semibold">{legend}</legend>
+      <div className={cn("mt-2 grid gap-2", className)}>
+        {options.map((o) => (
+          <label key={o.value} className="relative">
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              required
+              defaultChecked={defaultValue === o.value}
+              onChange={onChange ? () => onChange(o.value) : undefined}
+              aria-describedby={error ? `${name}-error` : undefined}
+              className="peer sr-only"
+            />
+            <span
+              className={cn(
+                "flex h-11 cursor-pointer items-center justify-center rounded-lg border text-[15px] transition-colors select-none",
+                "peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:bg-muted active:translate-y-px",
+                "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background peer-checked:keycap",
+              )}
+            >
+              {o.label}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <p id={`${name}-error`} className="mt-1.5 text-sm font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
   )
 }

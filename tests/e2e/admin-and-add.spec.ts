@@ -8,6 +8,7 @@ test.describe("가게 등록", () => {
     await loginAs(context, await createUser())
 
     await page.goto("/add")
+    await page.getByText("아니요", { exact: true }).click()
     await page.getByLabel("가게 이름").fill(`할매 국밥${t} (본점)`)
     await page.getByLabel("주소").fill(`서울 강서구 화곡로 12 (화곡동) ${E2E_MARK}`)
     await page.getByLabel("음식 분류").selectOption({ label: "국밥·탕" })
@@ -26,9 +27,37 @@ test.describe("가게 등록", () => {
     await expect(page.getByText("아직 평가 없음")).toBeVisible()
   })
 
+  test("프랜차이즈면 브랜드와 지점을 따로 받아 '브랜드 지점'으로 등록한다", async ({ page, context }) => {
+    const t = tag()
+    await loginAs(context, await createUser())
+    await page.goto("/add")
+    // 프랜차이즈 여부를 고르지 않으면 그것부터 묻는다
+    await page.getByRole("button", { name: "가게 등록하기" }).click()
+    await expect(page.getByText("프랜차이즈 가게인지 골라 주세요.")).toBeVisible()
+    await expect(page.getByRole("radio", { name: "아니요" })).toBeFocused()
+
+    await page.getByText("예, 지점이에요").click()
+    await page.getByLabel("브랜드 이름").fill(`체인치킨${t}`)
+    await page.getByLabel("주소").fill(`서울 마포구 망원동 20 ${E2E_MARK}`)
+    await page.getByLabel("음식 분류").selectOption({ label: "만두" })
+    await page.getByText("1만원대").click()
+    await page.getByRole("button", { name: "가게 등록하기" }).click()
+    // 지점 이름이 비었으면 그 칸으로 커서가 가고, 적은 값은 남아 있다
+    const branch = page.getByLabel("지점 이름")
+    await expect(branch).toBeFocused()
+    await expect(branch).toHaveAccessibleDescription(/지점 이름을 적어 주세요/)
+    await expect(page.getByLabel("브랜드 이름")).toHaveValue(`체인치킨${t}`)
+
+    await branch.fill("망원점")
+    await page.getByRole("button", { name: "가게 등록하기" }).click()
+    await expect(page.getByRole("heading", { level: 1, name: `체인치킨${t} 망원점` })).toBeVisible()
+    await expect(page.getByText(`· 체인치킨${t} 지점`)).toBeVisible()
+  })
+
   test("주소에 시·군·구가 없으면 고칠 방법을 알려 준다", async ({ page, context }) => {
     await loginAs(context, await createUser())
     await page.goto("/add")
+    await page.getByText("아니요", { exact: true }).click()
     await page.getByLabel("가게 이름").fill(`주소없는집${tag()}`)
     await page.getByLabel("주소").fill("화곡로 12번지")
     await page.getByLabel("음식 분류").selectOption({ label: "만두" })
@@ -55,6 +84,7 @@ test.describe("한 사람이 짧은 시간에 너무 많이 쓰면 잠시 막는
     }
     await loginAs(context, me)
     await page.goto("/add")
+    await page.getByText("아니요", { exact: true }).click()
     await page.getByLabel("가게 이름").fill(`열한번째집${t}`)
     await page.getByLabel("주소").fill(`서울 마포구 망원동 10 ${E2E_MARK}`)
     await page.getByLabel("음식 분류").selectOption({ label: "만두" })

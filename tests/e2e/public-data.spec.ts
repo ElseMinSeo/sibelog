@@ -101,6 +101,7 @@ test("가게 등록: 공공데이터에 있는 가게면 먼저 알려 준다 (�
   await loginAs(context, await createUser())
 
   await page.goto("/add")
+  await page.getByText("아니요", { exact: true }).click()
   await page.getByLabel("가게 이름").fill(`연희 손만두${t}`)
   await page.getByLabel("주소").fill(`서울 서대문구 연희동 1 ${E2E_MARK}`)
   await page.getByLabel("음식 분류").selectOption({ label: "만두" })

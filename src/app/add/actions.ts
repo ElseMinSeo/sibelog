@@ -4,13 +4,15 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { ADDRESS_MAX, ADDRESS_MIN, NAME_MAX } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
+import { franchiseName } from "@/lib/franchise"
 import { parseAddress } from "@/lib/rating/address"
 import { findDuplicates } from "@/lib/rating/duplicate"
 import { overLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
 
-const ADD_FIELDS = ["name", "address", "categoryId", "priceBand"] as const
+// 화면에 놓인 순서. 처음 틀린 칸을 이 순서로 고른다.
+const ADD_FIELDS = ["franchise", "name", "branchName", "address", "categoryId", "priceBand"] as const
 type AddField = (typeof ADD_FIELDS)[number]
 const isAddField = (key: unknown): key is AddField => ADD_FIELDS.includes(key as AddField)
 
@@ -20,7 +22,10 @@ export type AddState =
   | { ok: false; duplicates: { id: number; name: string; slug: string; address: string }[] }
   | null
 
+const BRANCH_MAX = 30
+
 const schema = z.object({
+  franchise: z.enum(["no", "yes"], { error: "프랜차이즈 가게인지 골라 주세요." }),
   name: z.string().trim().min(1, "가게 이름을 적어 주세요.").max(NAME_MAX, `가게 이름은 ${NAME_MAX}자까지 쓸 수 있어요.`),
   address: z
     .string()
@@ -29,11 +34,7 @@ const schema = z.object({
     .max(ADDRESS_MAX, `주소는 ${ADDRESS_MAX}자까지 쓸 수 있어요.`),
   categoryId: z.coerce.number({ error: "음식 분류를 골라 주세요." }).int().positive("음식 분류를 골라 주세요."),
   priceBand: z.coerce.number({ error: "가격대를 골라 주세요." }).int().min(1, "가격대를 골라 주세요.").max(5, "가격대를 골라 주세요."),
-  branchOf: z
-    .string()
-    .trim()
-    .max(60, "브랜드 이름은 60자까지 쓸 수 있어요.")
-    .transform((v) => v || null),
+  branchName: z.string().trim().max(BRANCH_MAX, `지점 이름은 ${BRANCH_MAX}자까지 쓸 수 있어요.`),
   force: z.literal("1").optional(),
 })
 
@@ -42,30 +43,38 @@ export async function addRestaurant(_prev: AddState, fd: FormData): Promise<AddS
   if (!userId) return { ok: false, error: "로그인이 풀렸어요. 다시 로그인한 뒤 등록해 주세요." }
 
   const parsed = schema.safeParse({
+    franchise: fd.get("franchise") ?? undefined,
     name: fd.get("name") ?? "",
     address: fd.get("address") ?? "",
     categoryId: fd.get("categoryId") || undefined,
     priceBand: fd.get("priceBand") || undefined,
-    branchOf: fd.get("branchOf") ?? "",
+    branchName: fd.get("branchName") ?? "",
     force: fd.get("force") || undefined,
   })
-  if (!parsed.success) {
-    // 화면에 문구 자리가 있는 네 칸만 칸별로 돌려준다. 그 밖의 칸(브랜드 길이 등)은 아래 공통 문구로 보인다.
-    const fields: Partial<Record<AddField, string>> = {}
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0]
-      if (isAddField(key)) fields[key] ??= issue.message
-    }
-    const first = parsed.error.issues[0]
-    const firstKey = first?.path[0]
+  const fields: Partial<Record<AddField, string>> = {}
+  for (const issue of parsed.error?.issues ?? []) {
+    const key = issue.path[0]
+    if (isAddField(key)) fields[key] ??= issue.message
+  }
+  // 프랜차이즈면 지점 이름이 꼭 있어야 한다. 다른 칸이 틀렸어도 한 번에 같이 보여 준다.
+  if (fd.get("franchise") === "yes" && !String(fd.get("branchName") ?? "").trim()) {
+    fields.branchName ??= "지점 이름을 적어 주세요. 예: 망원점"
+  }
+  const field = ADD_FIELDS.find((key) => fields[key])
+  if (!parsed.success || field) {
     return {
       ok: false,
-      error: first?.message ?? "입력한 내용을 확인해 주세요.",
-      field: isAddField(firstKey) ? firstKey : undefined,
+      error: (field && fields[field]) ?? parsed.error?.issues[0]?.message ?? "입력한 내용을 확인해 주세요.",
+      field,
       fields,
     }
   }
   const input = parsed.data
+  // 프랜차이즈 지점은 "브랜드 지점"을 가게 이름으로, 브랜드는 따로 남긴다 (평가는 지점 단위, SPEC §11)
+  const { brand, name } = input.franchise === "yes" ? franchiseName(input.name, input.branchName) : { brand: null, name: input.name }
+  if (name.length > NAME_MAX) {
+    return { ok: false, field: "name", error: `브랜드와 지점 이름을 합쳐 ${NAME_MAX}자까지 쓸 수 있어요.` }
+  }
   const place = parseAddress(input.address)
   if (!place) {
     return {
@@ -85,27 +94,27 @@ export async function addRestaurant(_prev: AddState, fd: FormData): Promise<AddS
   if (!input.force) {
     const { data: nearby, error } = await admin.rpc("duplicate_candidates", {
       p_district: place.district,
-      p_name: input.name,
+      p_name: name,
       p_limit: 200,
     })
     if (error) {
       console.error("addRestaurant nearby", error)
       return { ok: false, error: "등록하지 못했어요. 잠시 뒤 다시 눌러 주세요." }
     }
-    const duplicates = findDuplicates(input.name, nearby).slice(0, 5)
+    const duplicates = findDuplicates(name, nearby).slice(0, 5)
     if (duplicates.length) return { ok: false, duplicates }
   }
 
   const { data, error } = await admin
     .from("restaurants")
     .insert({
-      name: input.name,
+      name,
       address: input.address,
       district: place.district,
       region: place.region,
       category_id: input.categoryId,
       price_band: input.priceBand,
-      branch_of: input.branchOf,
+      branch_of: brand,
       created_by: userId,
     })
     .select("slug")
