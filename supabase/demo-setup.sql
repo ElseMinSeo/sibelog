@@ -969,3 +969,758 @@ group by top.id, top.name, top.sort_order;
 -- 읽기만. 호스팅 프로젝트는 새 뷰에 권한을 주지 않으므로 직접 준다 (20261210000001_explicit_grants.sql).
 revoke all on public.browse_counts from anon, authenticated;
 grant select on public.browse_counts to anon, authenticated, service_role;
+
+-- ===== 20261216000001_rate_limit_index.sql =====
+
+-- 가게 등록 한도 (src/lib/rate-limit.ts): 한 사람이 최근 한 시간에 등록한 가게 수를 센다.
+-- 공공데이터 가게는 created_by가 비어 있으므로 사람이 등록한 가게만 담는다.
+create index restaurants_created_by_idx on public.restaurants (created_by, created_at) where created_by is not null;
+
+-- ===== 20261216000002_account.sql =====
+
+-- 계정 지우기와 닉네임 바꾸기 (2026-12-16)
+
+-- 계정을 지우기 전에 그 사람의 평가를 지우고, 평가가 있던 가게 점수를 다시 계산한다.
+-- auth.users를 지우면 평가는 연쇄로 지워지지만 점수 캐시(restaurant_scores)는 옛 값으로 남기 때문이다.
+-- 서버 전용 키로만 부른다. 지운 평가 개수를 돌려준다.
+create function public.delete_user_reviews(p_user_id uuid, p_bayes_c numeric)
+returns int
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_ids bigint[];
+  v_n int;
+  v_id bigint;
+begin
+  with d as (delete from public.reviews where user_id = p_user_id returning restaurant_id)
+  select coalesce(array_agg(distinct restaurant_id), '{}'), count(*) into v_ids, v_n from d;
+  foreach v_id in array v_ids loop
+    perform public.recompute_restaurant_score(v_id, p_bayes_c);
+  end loop;
+  return v_n;
+end;
+$$;
+revoke execute on function public.delete_user_reviews(uuid, numeric) from public, anon, authenticated;
+grant execute on function public.delete_user_reviews(uuid, numeric) to service_role;
+
+-- 닉네임을 바꾼 때. 30일에 한 번만 바꾸게 서버가 센다. 공개하지 않는다 (공개 칸 grant에 넣지 않음).
+alter table public.users add column nickname_changed_at timestamptz;
+
+-- 직접 고른 닉네임은 대소문자 상관없이 겹치지 않게 한다.
+-- 자동 닉네임(평가자-xxxxxx)은 겹칠 수 있어서 빼 둔다. 넣으면 드물게 가입이 막힌다. 직접 고를 때 '평가자'로 시작하지 못하게 한다.
+create unique index users_nickname_unique_idx on public.users (lower(nickname)) where nickname_changed_at is not null;
+
+-- ===== 20261216000003_receipts.sql =====
+
+-- 영수증 인증 (docs/plans/2026-12-16-receipt.md)
+-- 평가 하나에 인증 중이거나 인증된 영수증은 하나. 거절된 것은 기록으로 남고(올리기 횟수 세기), 다시 올릴 수 있다.
+-- 사진은 비공개 저장소에 두고, 확인이 끝나면 지운다.
+-- 공개되는 것은 reviews.receipt_verified(인증 여부)뿐이다. 날짜·거절 이유는 본인과 운영자만 본다.
+
+create table public.receipts (
+  id bigint generated always as identity primary key,
+  review_id bigint not null references public.reviews (id) on delete cascade,
+  user_id uuid not null references public.users (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'verified', 'rejected')),
+  image_path text,                          -- 저장소 안 경로. 확인이 끝나 사진을 지우면 null
+  image_sha256 text not null check (image_sha256 ~ '^[0-9a-f]{64}$'),
+  visit_date date,                          -- 영수증 날짜 (글자 읽기 또는 운영자)
+  dedupe_key text check (char_length(dedupe_key) <= 40), -- 영수증 날짜|승인번호. 한 영수증을 두 평가에 못 쓰게
+  name_found boolean,                       -- 글자 읽기에서 가게 이름을 찾았는지 (운영자 참고)
+  reject_reason text check (char_length(reject_reason) <= 100),
+  decided_by text check (decided_by in ('auto', 'admin')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  check ((status = 'pending') = (decided_at is null))
+);
+create index receipts_review_id_idx on public.receipts (review_id);
+create unique index receipts_review_open_idx on public.receipts (review_id) where status <> 'rejected';
+-- 같은 사진은 한 번만 (거절된 사진도. 지운 평가의 영수증은 행과 함께 사라져 다시 쓸 수 있다)
+create unique index receipts_image_sha256_idx on public.receipts (image_sha256);
+-- 같은 영수증(날짜+승인번호)은 거절된 것을 빼고 한 번만
+create unique index receipts_dedupe_key_idx on public.receipts (dedupe_key) where status <> 'rejected';
+create index receipts_user_id_idx on public.receipts (user_id, created_at);
+create index receipts_pending_idx on public.receipts (created_at) where status = 'pending';
+
+-- 평가 목록에 보일 인증 표시. 영수증 상태가 바뀌면 아래 트리거가 맞춘다.
+alter table public.reviews add column receipt_verified boolean not null default false;
+grant select (receipt_verified) on public.reviews to anon, authenticated;
+
+create function private.sync_receipt_verified()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_review_id bigint := case when tg_op = 'DELETE' then old.review_id else new.review_id end;
+  v_verified boolean;
+begin
+  v_verified := exists (select 1 from public.receipts where review_id = v_review_id and status = 'verified');
+  update public.reviews set receipt_verified = v_verified
+  where id = v_review_id and receipt_verified is distinct from v_verified;
+  return null;
+end;
+$$;
+
+create trigger receipts_sync_review_verified
+after insert or update of status or delete on public.receipts
+for each row execute function private.sync_receipt_verified();
+
+-- 브라우저는 쓰지 못하고, 로그인한 사람은 자기 영수증 상태만 읽는다 (사진 경로·해시는 못 읽음)
+alter table public.receipts enable row level security;
+revoke all on public.receipts from anon, authenticated;
+grant select (id, review_id, user_id, status, visit_date, reject_reason, created_at, decided_at) on public.receipts to authenticated;
+grant select, insert, update, delete on public.receipts to service_role;
+create policy "내 영수증은 나만 읽기" on public.receipts for select to authenticated using ((select auth.uid()) = user_id);
+
+-- 사진 저장소: 비공개. 저장소 정책을 만들지 않아 서버 키로만 읽고 쓴다.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('receipts', 'receipts', false, 3670016, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+-- ===== 20261216000004_theme_exposure.sql =====
+
+-- 밤·낮 테마별 분류 노출 (사용자 요청 2026-12-16).
+-- 홈의 추천 목록("점수 높은 가게", "첫 평가를 기다리는 가게")에서 분류마다 몇 곳씩 넣을지와 "종류로 찾기" 순서가
+-- 지금 테마에 따라 달라진다. 단계: 0 빼기, 1 적게, 2 보통, 3 많이. 맨 위 분류에만 쓴다 (하위 분류는 위 분류를 따른다).
+-- 운영자 화면에서 고친다. 몫 계산은 src/lib/exposure.ts.
+
+alter table public.categories
+  add column day_exposure smallint not null default 2 check (day_exposure between 0 and 3),
+  add column night_exposure smallint not null default 2 check (night_exposure between 0 and 3);
+
+-- 밤에 많이 찾는 분류. 공공데이터 업태 대응표(src/config/public-data.ts)에는 아직 없어 직접 등록한 가게부터 들어간다.
+insert into public.categories (name, sort_order) values ('주점·바', 80);
+insert into public.categories (name, parent_id, sort_order)
+select c.name, p.id, c.sort_order
+from (values ('호프·포차', 1), ('이자카야', 2), ('와인·칵테일 바', 3)) as c (name, sort_order)
+join public.categories p on p.name = '주점·바' and p.parent_id is null;
+
+-- 처음 값 (사용자 예: 낮에는 식당·카페, 밤에는 주점·바 위주). 운영자 화면에서 바꾼다.
+update public.categories set day_exposure = 3, night_exposure = 1 where parent_id is null and name = '카페·디저트';
+update public.categories set day_exposure = 1, night_exposure = 3 where parent_id is null and name = '주점·바';
+update public.categories set night_exposure = 1 where parent_id is null and name in ('중식', '일식', '양식', '아시아', '분식');
+
+-- 홈 추천 후보: 맨 위 분류마다 앞에서 p_per_category곳씩 (영업 중인 가게만).
+-- 평가가 있는 가게(rated)는 점수 순, 없는 가게는 직접 등록한 가게·새 가게 순. 몇 곳씩 고를지는 서버 코드가 정한다.
+-- 분류마다 따로 자르는 까닭: 점수 순 앞 몇십 곳에 주점이 없어도 밤에는 주점을 보여 줄 수 있게.
+-- shortcut: 부를 때마다 영업 중인 가게 전체에 순번을 매긴다. 가게가 수십만 곳이 되면 미리 계산해 둔 표로 바꾼다.
+create function public.home_candidates(p_per_category int default 10)
+returns table (
+  rated boolean,
+  top_category_id bigint,
+  id bigint,
+  slug text,
+  name text,
+  region text,
+  district text,
+  category_name text,
+  price_band smallint,
+  review_count int,
+  bayesian_score numeric,
+  business_status text
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select x.rated, x.top_category_id, x.id, x.slug, x.name, x.region, x.district, x.category_name,
+    x.price_band, x.review_count, x.bayesian_score, x.business_status
+  from (
+    select l.*, l.review_count > 0 as rated, coalesce(c.parent_id, c.id) as top_category_id,
+      row_number() over (
+        partition by l.review_count > 0, coalesce(c.parent_id, c.id)
+        order by l.bayesian_score desc nulls last, l.review_count desc, l.source desc, l.created_at desc, l.id
+      ) as rn
+    from public.restaurant_list l
+    join public.categories c on c.id = l.category_id
+    where l.business_status = 'open'
+  ) x
+  where x.rn <= least(greatest(p_per_category, 1), 50)
+  order by x.rated desc, x.bayesian_score desc nulls last, x.review_count desc, x.source desc, x.created_at desc, x.id
+$$;
+
+grant execute on function public.home_candidates(int) to anon, authenticated, service_role;
+
+-- ===== 20261216000005_weekly_scores.sql =====
+
+-- 가게 점수는 매주 목요일 02:00 (한국 시간)에 한꺼번에 계산한다 (2026-12-16, 사용자 요청).
+-- 평가 글은 바로 보이고, 점수·분포·유효 평가 수(restaurant_scores)는 그때 바뀐다.
+-- 계산은 /api/cron/weekly가 refresh_score_priors로 한다. 운영자 화면의 "점수 다시 계산"과 가게 합치기는 바로 계산한다.
+
+-- ── 평가 저장: 가게 점수를 바로 다시 계산하지 않는다 ──
+-- p_bayes_c는 이제 쓰지 않는다. 앱이 그대로 부를 수 있게 인자는 남긴다.
+create or replace function public.save_review(
+  p_user_id uuid,
+  p_restaurant_id bigint,
+  p_taste_score smallint,
+  p_value_score smallint,
+  p_revisit_intent boolean,
+  p_comment text,
+  p_dwell_ms int,
+  p_is_valid boolean,
+  p_tag_ids bigint[],
+  p_bayes_c numeric
+)
+returns bigint
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_category_id bigint;
+  v_parent_id bigint;
+  v_status text;
+  v_review_id bigint;
+begin
+  select r.category_id, c.parent_id, r.business_status into v_category_id, v_parent_id, v_status
+  from public.restaurants r
+  join public.categories c on c.id = r.category_id
+  where r.id = p_restaurant_id and not r.is_hidden and r.merged_into is null
+  for no key update of r;
+  if not found then
+    raise exception '평가할 수 없는 가게입니다' using errcode = 'P0002';
+  end if;
+  if v_status = 'closed' then
+    raise exception '폐업한 가게에는 평가를 남길 수 없습니다' using errcode = '55000';
+  end if;
+
+  if exists (
+    select 1 from unnest(coalesce(p_tag_ids, '{}')) as t (id)
+    where not exists (
+      select 1 from public.tags g
+      where g.id = t.id
+        and (g.category_id is null or g.category_id = v_category_id or g.category_id = v_parent_id)
+    )
+  ) then
+    raise exception '이 가게에 쓸 수 없는 태그입니다' using errcode = '22023';
+  end if;
+
+  insert into public.reviews (
+    user_id, restaurant_id, taste_score, value_score, revisit_intent, comment, dwell_ms, is_valid
+  ) values (
+    p_user_id, p_restaurant_id, p_taste_score, p_value_score, p_revisit_intent,
+    nullif(btrim(p_comment), ''), p_dwell_ms, p_is_valid
+  )
+  on conflict (user_id, restaurant_id) do update set
+    taste_score = excluded.taste_score,
+    value_score = excluded.value_score,
+    revisit_intent = excluded.revisit_intent,
+    comment = excluded.comment,
+    dwell_ms = excluded.dwell_ms,
+    is_valid = excluded.is_valid,
+    updated_at = now()
+  returning id into v_review_id;
+
+  delete from public.review_tags where review_id = v_review_id;
+  insert into public.review_tags (review_id, tag_id)
+  select distinct v_review_id, t.id from unnest(coalesce(p_tag_ids, '{}')) as t (id);
+
+  perform private.refresh_valid_review_count(p_user_id);
+  return v_review_id;
+end;
+$$;
+
+-- ── 계정 지우기 전 평가 지우기: 점수는 다음 주간 계산에서 빠진다 ──
+create or replace function public.delete_user_reviews(p_user_id uuid, p_bayes_c numeric)
+returns int
+language sql
+set search_path = ''
+as $$
+  with d as (delete from public.reviews where user_id = p_user_id returning 1)
+  select count(*)::int from d
+$$;
+
+-- ===== 20261221000001_receipt_flags.sql =====
+
+-- 영수증 위조 대비 (docs/plans/2026-12-16-receipt.md "위조 대비", 2026-12-21 사용자 승인)
+-- 1. 사진 지문: 올린 사진의 차이 해시(512비트, src/lib/receipt-hash.ts). 다시 저장하거나 줄이거나 글자를 조금 고친 사진도
+--    지문이 몇 비트만 다르다. 사진을 지운 뒤에도 남겨, 다른 평가에 거의 같은 사진이 올라오면 알아챈다.
+-- 2. 의심 표시: 바로 인증할지 정할 때와 운영자 화면에만 쓴다. 막거나 거절하지 않는다 (운영자가 사진을 보고 정한다).
+
+alter table public.receipts add column image_dhash bit(512);
+
+-- p_ids의 영수증마다 걸린 표시. 기준값은 src/config/rating.ts RECEIPT_FLAGS에서 넘긴다.
+--   similar_image      다른 평가의 영수증 사진과 지문이 p_similar_bits비트 이하로 다르다 (거절된 것도 비교)
+--   many_same_day      같은 사람이 같은 영수증 날짜에 p_same_day곳 이상 (거절된 것 빼고)
+--   far_same_day       같은 사람, 같은 영수증 날짜의 두 가게가 p_far_km 넘게 떨어져 있다 (거절된 것 빼고)
+--   new_account_burst  가입하고 p_new_hours시간 안에 영수증을 p_new_count장 이상 올렸고, 이것이 그중 하나다
+--   date_mismatch      영수증 날짜가 평가를 마지막으로 고친 날보다 뒤이거나, 평가를 처음 쓴 날보다 p_date_gap_days일 넘게 앞이다
+-- 날짜 표시는 영수증 날짜(글자 읽기 또는 운영자)가 있을 때만 건다.
+-- shortcut: 지문 비교는 모든 영수증을 훑는다. 영수증이 수십만 장이 되면 지문을 나눈 색인으로 후보를 줄인다.
+create function public.receipt_flags(
+  p_ids bigint[],
+  p_similar_bits int,
+  p_same_day int,
+  p_far_km double precision,
+  p_new_hours int,
+  p_new_count int,
+  p_date_gap_days int
+)
+returns table (receipt_id bigint, flags text[])
+language sql
+stable
+set search_path = ''
+as $$
+  select
+    r.id,
+    array_remove(array[
+      case when r.image_dhash is not null and exists (
+        select 1 from public.receipts o
+        where o.review_id <> r.review_id
+          and o.image_dhash is not null
+          and bit_count(o.image_dhash # r.image_dhash) <= p_similar_bits
+      ) then 'similar_image' end,
+      case when r.visit_date is not null and (
+        select count(distinct ov.restaurant_id)
+        from public.receipts o
+        join public.reviews ov on ov.id = o.review_id
+        where o.user_id = r.user_id and o.visit_date = r.visit_date and o.status <> 'rejected'
+      ) >= p_same_day then 'many_same_day' end,
+      case when r.visit_date is not null and p.lat is not null and exists (
+        select 1
+        from public.receipts o
+        join public.reviews ov on ov.id = o.review_id
+        join public.restaurants op on op.id = ov.restaurant_id
+        where o.user_id = r.user_id and o.visit_date = r.visit_date and o.id <> r.id and o.status <> 'rejected'
+          and op.lat is not null
+          -- 두 점 사이 거리(km, 하버사인)
+          and 2 * 6371 * asin(sqrt(
+            power(sin(radians(op.lat - p.lat) / 2), 2)
+            + cos(radians(p.lat)) * cos(radians(op.lat)) * power(sin(radians(op.lng - p.lng) / 2), 2)
+          )) > p_far_km
+      ) then 'far_same_day' end,
+      case when r.created_at < u.created_at + make_interval(hours => p_new_hours) and (
+        select count(*) from public.receipts o
+        where o.user_id = r.user_id and o.created_at < u.created_at + make_interval(hours => p_new_hours)
+      ) >= p_new_count then 'new_account_burst' end,
+      case when r.visit_date is not null and (
+        r.visit_date > (v.updated_at at time zone 'Asia/Seoul')::date
+        or r.visit_date < (v.created_at at time zone 'Asia/Seoul')::date - p_date_gap_days
+      ) then 'date_mismatch' end
+    ], null)
+  from public.receipts r
+  join public.reviews v on v.id = r.review_id
+  join public.restaurants p on p.id = v.restaurant_id
+  join public.users u on u.id = r.user_id
+  where r.id = any (p_ids)
+$$;
+
+revoke execute on function public.receipt_flags(bigint[], int, int, double precision, int, int, int) from public, anon, authenticated;
+grant execute on function public.receipt_flags(bigint[], int, int, double precision, int, int, int) to service_role;
+
+-- ===== 20261221000002_tiers.sql =====
+
+-- 평가자 등급 T1~T3, 짝 비교, 중간 보상, 가게 조회수 (docs/TIERS.md, docs/plans/2026-12-21-tiers.md)
+-- 기준 숫자는 앱 설정(src/config/tiers.ts)에서 인자로 받는다. 오를지 내릴지는 앱(src/lib/tiers.ts)이 정하고,
+-- 여기서는 숫자를 세고, 고르고, 기록만 한다. 전부 서버(secret 키)만 쓴다. 브라우저는 이 표와 함수를 못 쓴다.
+-- shortcut: 숫자는 부를 때마다 평가 표에서 바로 센다 (user_stats 캐시 표 없음). 사용자가 수만 명이 되어 밤 판정이나
+--   내 평가 화면이 느려지면, TIERS.md §13-2의 user_stats 표를 만들어 평가 저장 때 갱신하도록 옮긴다.
+
+-- ── 짝 비교: 서버가 질문을 띄울 때 한 줄 만들고, 답이 오면 채운다 (서버가 고른 짝에만 답할 수 있다) ──
+create table public.pair_comparisons (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.users (id) on delete cascade,
+  review_a_id bigint not null references public.reviews (id) on delete cascade, -- 방금 저장한 평가
+  review_b_id bigint not null references public.reviews (id) on delete cascade, -- 비교 상대 (같은 분류, 전에 남긴 평가)
+  score_a_snapshot smallint check (score_a_snapshot between 0 and 5),            -- 답한 시점의 점수. 판정 방식이 바뀌어도 다시 계산할 수 있게
+  score_b_snapshot smallint check (score_b_snapshot between 0 and 5),
+  winner text check (winner in ('a', 'b')),                                      -- null: 건너뜀 (또는 아직 답 없음)
+  created_at timestamptz not null default now(),
+  answered_at timestamptz,
+  check (review_a_id <> review_b_id),
+  check ((answered_at is null) = (score_a_snapshot is null) and (answered_at is null) = (score_b_snapshot is null)),
+  check (answered_at is not null or winner is null)
+);
+-- 같은 두 평가는 순서를 바꿔서도 다시 묻지 않는다
+create unique index pair_comparisons_pair_idx on public.pair_comparisons
+  (user_id, least(review_a_id, review_b_id), greatest(review_a_id, review_b_id));
+create index pair_comparisons_review_a_idx on public.pair_comparisons (review_a_id);
+create index pair_comparisons_review_b_idx on public.pair_comparisons (review_b_id);
+create index pair_comparisons_judged_idx on public.pair_comparisons (user_id, answered_at desc) where winner is not null;
+
+-- ── 등급이 바뀐 기록 (운영자 화면) ──
+create table public.tier_history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.users (id) on delete cascade,
+  from_tier smallint not null check (from_tier between 1 and 5),
+  to_tier smallint not null check (to_tier between 1 and 5),
+  reason text not null check (reason in ('promote', 'judgment_fail', 'season_reset', 'quota_out', 'test_pass', 'review_pass', 'admin')),
+  created_at timestamptz not null default now(),
+  check (from_tier <> to_tier)
+);
+create index tier_history_user_idx on public.tier_history (user_id, created_at desc);
+create index tier_history_created_idx on public.tier_history (created_at desc);
+
+-- ── T2 게이지 중간 보상. 한 번 열리면 다시 잠기지 않는다 ──
+create table public.reward_unlocks (
+  user_id uuid not null references public.users (id) on delete cascade,
+  reward text not null check (reward in ('mini_report', 'impact_alerts', 'taste_match', 'full_report')),
+  unlocked_at timestamptz not null default now(),
+  primary key (user_id, reward)
+);
+
+-- ── 가게 화면을 연 횟수 (한국 날짜별). "내 평가 영향" 보상에 쓴다. 누가 열었는지는 남기지 않는다 ──
+create table public.restaurant_views (
+  restaurant_id bigint not null references public.restaurants (id) on delete cascade,
+  view_date date not null,
+  view_count int not null default 0 check (view_count >= 0),
+  primary key (restaurant_id, view_date)
+);
+
+alter table public.pair_comparisons enable row level security;
+alter table public.tier_history enable row level security;
+alter table public.reward_unlocks enable row level security;
+alter table public.restaurant_views enable row level security;
+revoke all on public.pair_comparisons, public.tier_history, public.reward_unlocks, public.restaurant_views from anon, authenticated;
+grant select, insert, update, delete on public.pair_comparisons, public.tier_history, public.reward_unlocks, public.restaurant_views
+  to service_role;
+
+-- ── 등급 판정에 쓰는 숫자 (TIERS.md §3, §6-1). p_user_ids가 null이면 전원 ──
+-- 유효 평가 = is_valid이고 숨겨지지 않은 평가. 주 = 한국 시간 월요일 시작. 분류 = 대분류.
+-- 짝 비교 일치율 = 최근 p_pair_window번의 판정 대상(답했고 두 점수가 다른 것) 중 높은 점수 쪽을 고른 비율.
+create function public.tier_stats(p_user_ids uuid[], p_pair_window int)
+returns table (
+  user_id uuid,
+  tier smallint,
+  reviews int,
+  weeks int,
+  categories int,
+  price_bands int,
+  score_values int,
+  max_score_ratio numeric,
+  five_ratio numeric,
+  pair_count int,
+  pair_consistency numeric
+)
+language sql
+stable
+set search_path = ''
+as $$
+  with u as (
+    select id, tier from public.users where p_user_ids is null or id = any (p_user_ids)
+  ),
+  v as (
+    select r.user_id, r.taste_score, r.created_at, coalesce(c.parent_id, c.id) as top_category, s.price_band
+    from public.reviews r
+    join u on u.id = r.user_id
+    join public.restaurants s on s.id = r.restaurant_id
+    join public.categories c on c.id = s.category_id
+    where r.is_valid and not r.is_hidden
+  ),
+  agg as (
+    select v.user_id,
+      count(*)::int as reviews,
+      count(distinct date_trunc('week', v.created_at at time zone 'Asia/Seoul'))::int as weeks,
+      count(distinct v.top_category)::int as categories,
+      count(distinct v.price_band)::int as price_bands,
+      count(distinct v.taste_score)::int as score_values,
+      count(*) filter (where v.taste_score = 5)::numeric / count(*) as five_ratio
+    from v
+    group by v.user_id
+  ),
+  most as (
+    select t.user_id, max(t.n)::numeric / sum(t.n) as max_score_ratio
+    from (select v.user_id, v.taste_score, count(*) as n from v group by v.user_id, v.taste_score) t
+    group by t.user_id
+  ),
+  pairs as (
+    select t.user_id,
+      count(*)::int as pair_count,
+      avg(case when (t.winner = 'a') = (t.score_a_snapshot > t.score_b_snapshot) then 1 else 0 end) as pair_consistency
+    from (
+      select p.user_id, p.winner, p.score_a_snapshot, p.score_b_snapshot,
+        row_number() over (partition by p.user_id order by p.answered_at desc, p.id desc) as rn
+      from public.pair_comparisons p
+      join u on u.id = p.user_id
+      where p.winner is not null and p.score_a_snapshot <> p.score_b_snapshot
+    ) t
+    where t.rn <= p_pair_window
+    group by t.user_id
+  )
+  select u.id, u.tier,
+    coalesce(a.reviews, 0), coalesce(a.weeks, 0), coalesce(a.categories, 0), coalesce(a.price_bands, 0),
+    coalesce(a.score_values, 0), coalesce(m.max_score_ratio, 0), coalesce(a.five_ratio, 0),
+    coalesce(p.pair_count, 0), p.pair_consistency
+  from u
+  left join agg a on a.user_id = u.id
+  left join most m on m.user_id = u.id
+  left join pairs p on p.user_id = u.id
+$$;
+
+-- ── 등급 바꾸기: 지금 등급이 p_from일 때만 바꾸고 기록을 남긴다 (밤 판정과 저장 직후 판정이 겹쳐도 한 번만) ──
+create function public.set_user_tier(p_user_id uuid, p_from smallint, p_to smallint, p_reason text)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if p_from = p_to then
+    return false;
+  end if;
+  update public.users set tier = p_to where id = p_user_id and tier = p_from;
+  if not found then
+    return false;
+  end if;
+  insert into public.tier_history (user_id, from_tier, to_tier, reason) values (p_user_id, p_from, p_to, p_reason);
+  return true;
+end;
+$$;
+
+-- ── 짝 비교 질문 만들기 (TIERS.md §6-3). 상대가 없으면 아무것도 돌려주지 않는다 ──
+-- 상대: 같은 사람의 다른 유효 평가 중 같은 대분류. 같은 소분류를 먼저, 그다음 방금 준 점수와 다른 점수를 먼저, 나머지는 무작위.
+create function public.ask_pair(p_user_id uuid, p_review_id bigint)
+returns table (pair_id bigint, a_name text, b_name text)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_score smallint;
+  v_category bigint;
+  v_top bigint;
+  v_a_name text;
+  v_b_id bigint;
+  v_b_name text;
+  v_pair bigint;
+begin
+  select r.taste_score, s.category_id, coalesce(c.parent_id, c.id), s.name
+    into v_score, v_category, v_top, v_a_name
+  from public.reviews r
+  join public.restaurants s on s.id = r.restaurant_id
+  join public.categories c on c.id = s.category_id
+  where r.id = p_review_id and r.user_id = p_user_id and r.is_valid and not r.is_hidden;
+  if not found then
+    return;
+  end if;
+
+  select r.id, s.name into v_b_id, v_b_name
+  from public.reviews r
+  join public.restaurants s on s.id = r.restaurant_id
+  join public.categories c on c.id = s.category_id
+  where r.user_id = p_user_id and r.id <> p_review_id and r.is_valid and not r.is_hidden
+    and not s.is_hidden and s.merged_into is null
+    and coalesce(c.parent_id, c.id) = v_top
+    and not exists (
+      select 1 from public.pair_comparisons p
+      where p.user_id = p_user_id
+        and least(p.review_a_id, p.review_b_id) = least(r.id, p_review_id)
+        and greatest(p.review_a_id, p.review_b_id) = greatest(r.id, p_review_id)
+    )
+  order by (s.category_id = v_category) desc, (r.taste_score <> v_score) desc, random()
+  limit 1;
+  if not found then
+    return;
+  end if;
+
+  insert into public.pair_comparisons (user_id, review_a_id, review_b_id)
+  values (p_user_id, p_review_id, v_b_id)
+  on conflict do nothing
+  returning id into v_pair;
+  if v_pair is null then
+    return;
+  end if;
+  return query select v_pair, v_a_name, v_b_name;
+end;
+$$;
+
+-- ── 짝 비교 답: 그 사람이 받은 질문에 한 번만. 답한 시점의 두 점수를 함께 남긴다. p_winner null은 건너뛰기 ──
+create function public.answer_pair(p_user_id uuid, p_pair_id bigint, p_winner text)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if p_winner is not null and p_winner not in ('a', 'b') then
+    raise exception '고를 수 없는 답입니다' using errcode = '22023';
+  end if;
+  update public.pair_comparisons p set
+    winner = p_winner,
+    score_a_snapshot = a.taste_score,
+    score_b_snapshot = b.taste_score,
+    answered_at = now()
+  from public.reviews a, public.reviews b
+  where p.id = p_pair_id and p.user_id = p_user_id and p.answered_at is null
+    and a.id = p.review_a_id and b.id = p.review_b_id;
+  return found;
+end;
+$$;
+
+-- ── 가게 화면 열기 한 번 세기. 그 가게를 평가한 사람이 연 것은 세지 않는다 (내 평가 영향은 남이 본 것) ──
+create function public.record_view(p_restaurant_id bigint, p_viewer uuid)
+returns void
+language sql
+set search_path = ''
+as $$
+  insert into public.restaurant_views (restaurant_id, view_date, view_count)
+  select s.id, (now() at time zone 'Asia/Seoul')::date, 1
+  from public.restaurants s
+  where s.id = p_restaurant_id and not s.is_hidden and s.merged_into is null
+    and not exists (select 1 from public.reviews r where r.user_id = p_viewer and r.restaurant_id = s.id)
+  on conflict (restaurant_id, view_date) do update set view_count = public.restaurant_views.view_count + 1
+$$;
+
+-- ── 내 평가 영향: 최근 p_days일 동안 내가 평가한 가게를 연 횟수. 내가 평가한 다음 날부터만 센다 ──
+-- 평가한 날 그 전에 내가 연 것이 섞이지 않게 (record_view는 날짜별 횟수만 남겨 몇 시에 열었는지 모른다)
+create function public.my_impact(p_user_id uuid, p_days int)
+returns table (restaurant_id bigint, name text, slug text, views int)
+language sql
+stable
+set search_path = ''
+as $$
+  select s.id, s.name, s.slug, sum(v.view_count)::int
+  from public.reviews r
+  join public.restaurants s on s.id = r.restaurant_id
+  join public.restaurant_views v on v.restaurant_id = s.id
+  where r.user_id = p_user_id and r.is_valid and not r.is_hidden
+    and v.view_date > (now() at time zone 'Asia/Seoul')::date - p_days
+    and v.view_date > (r.created_at at time zone 'Asia/Seoul')::date
+  group by s.id
+  order by 4 desc, s.id
+$$;
+
+-- ── 짠 정도: 내 점수 − 그 가게의 다른 사람 평균, 의 평균 (TIERS.md §5-3). 다른 사람 평가가 없는 가게는 뺀다 ──
+-- 대분류별 줄과, top_category_id가 null인 전체 줄 하나. 비교할 가게가 없으면 전체 줄의 saltiness가 null, places가 0.
+create function public.taste_saltiness(p_user_id uuid)
+returns table (top_category_id bigint, category_name text, saltiness numeric, places int)
+language sql
+stable
+set search_path = ''
+as $$
+  with mine as (
+    select r.restaurant_id, r.taste_score, coalesce(c.parent_id, c.id) as top
+    from public.reviews r
+    join public.restaurants s on s.id = r.restaurant_id
+    join public.categories c on c.id = s.category_id
+    where r.user_id = p_user_id and r.is_valid and not r.is_hidden
+  ),
+  diffs as (
+    select m.top, m.taste_score - avg(o.taste_score) as d
+    from mine m
+    join public.reviews o on o.restaurant_id = m.restaurant_id and o.user_id <> p_user_id and o.is_valid and not o.is_hidden
+    group by m.restaurant_id, m.top, m.taste_score
+  )
+  select d.top, c.name, round(avg(d.d), 2), count(d.d)::int
+  from diffs d
+  left join public.categories c on c.id = d.top
+  group by grouping sets ((d.top, c.name), ())
+$$;
+
+-- ── 입맛 비슷한 평가자 (TIERS.md §5-3, 계산 방식은 docs/plans/2026-12-21-tiers.md) ──
+-- 유효 평가 p_min_reviews건 이상인 사람 중에서,
+-- 비슷함 = 0.5 × 자주 쓴 태그(상위 p_top_tags개) 자카드 + 0.5 × (1 − min(|짠 정도 차이|, 2) / 2).
+-- 짠 정도를 한쪽이라도 못 구하면 태그만 본다. 0인 사람은 빼고 비슷한 순서로 p_limit명.
+-- shortcut: 부를 때마다 전체 평가를 훑는다. 평가가 수십만 건이 되면 밤에 미리 계산해 표에 둔다.
+create function public.taste_matches(p_user_id uuid, p_min_reviews int, p_top_tags int, p_limit int)
+returns table (user_id uuid, nickname text, tier smallint, similarity numeric)
+language sql
+stable
+set search_path = ''
+as $$
+  with v as (
+    select r.id, r.user_id, r.restaurant_id, r.taste_score from public.reviews r where r.is_valid and not r.is_hidden
+  ),
+  eligible as (
+    select v.user_id from v where v.user_id <> p_user_id group by v.user_id having count(*) >= p_min_reviews
+  ),
+  pool as (
+    select e.user_id from eligible e union select p_user_id
+  ),
+  place as (
+    select v.restaurant_id, sum(v.taste_score) as total, count(*) as n from v group by v.restaurant_id
+  ),
+  salt as (
+    select v.user_id, avg(v.taste_score - (p.total - v.taste_score)::numeric / (p.n - 1)) as s
+    from v
+    join pool using (user_id)
+    join place p using (restaurant_id)
+    where p.n > 1
+    group by v.user_id
+  ),
+  tag_rank as (
+    select v.user_id, t.tag_id, row_number() over (partition by v.user_id order by count(*) desc, t.tag_id) as rk
+    from v
+    join pool using (user_id)
+    join public.review_tags t on t.review_id = v.id
+    group by v.user_id, t.tag_id
+  ),
+  top_tags as (
+    select tr.user_id, tr.tag_id from tag_rank tr where tr.rk <= p_top_tags
+  ),
+  shared as (
+    select o.user_id, count(*) as n
+    from top_tags o
+    join top_tags m on m.tag_id = o.tag_id and m.user_id = p_user_id
+    where o.user_id <> p_user_id
+    group by o.user_id
+  ),
+  sizes as (
+    select tt.user_id, count(*) as n from top_tags tt group by tt.user_id
+  ),
+  scored as (
+    select e.user_id,
+      coalesce(sh.n::numeric / nullif(coalesce(so.n, 0) + coalesce(sm.n, 0) - coalesce(sh.n, 0), 0), 0) as jaccard,
+      -- least()는 null을 건너뛰므로 null을 먼저 거른다
+      case when ms.s is null or os.s is null then null else 1 - least(abs(ms.s - os.s), 2) / 2 end as closeness
+    from eligible e
+    left join shared sh on sh.user_id = e.user_id
+    left join sizes so on so.user_id = e.user_id
+    left join sizes sm on sm.user_id = p_user_id
+    left join salt os on os.user_id = e.user_id
+    left join salt ms on ms.user_id = p_user_id
+  ),
+  ranked as (
+    select s.user_id,
+      round(case when s.closeness is null then s.jaccard else 0.5 * s.jaccard + 0.5 * s.closeness end, 3) as similarity
+    from scored s
+  )
+  select r.user_id, u.nickname, u.tier, r.similarity
+  from ranked r
+  join public.users u on u.id = r.user_id
+  where r.similarity > 0
+  order by r.similarity desc, r.user_id
+  limit p_limit
+$$;
+
+-- ── 비슷한 평가자들이 높게 준 가게 중 내가 아직 평가하지 않은 곳 ──
+create function public.taste_match_places(p_user_id uuid, p_peer_ids uuid[], p_min_score int, p_limit int)
+returns table (restaurant_id bigint, name text, slug text, region text, peers int)
+language sql
+stable
+set search_path = ''
+as $$
+  select s.id, s.name, s.slug, s.region, count(*)::int
+  from public.reviews r
+  join public.restaurants s on s.id = r.restaurant_id
+  where r.user_id = any (p_peer_ids) and r.user_id <> p_user_id
+    and r.is_valid and not r.is_hidden and r.taste_score >= p_min_score
+    and not s.is_hidden and s.merged_into is null and s.business_status <> 'closed'
+    and not exists (select 1 from public.reviews m where m.user_id = p_user_id and m.restaurant_id = s.id)
+  group by s.id
+  order by 5 desc, max(r.taste_score) desc, s.id
+  limit p_limit
+$$;
+
+revoke execute on function
+  public.tier_stats(uuid[], int),
+  public.set_user_tier(uuid, smallint, smallint, text),
+  public.ask_pair(uuid, bigint),
+  public.answer_pair(uuid, bigint, text),
+  public.record_view(bigint, uuid),
+  public.my_impact(uuid, int),
+  public.taste_saltiness(uuid),
+  public.taste_matches(uuid, int, int, int),
+  public.taste_match_places(uuid, uuid[], int, int)
+from public, anon, authenticated;
+grant execute on function
+  public.tier_stats(uuid[], int),
+  public.set_user_tier(uuid, smallint, smallint, text),
+  public.ask_pair(uuid, bigint),
+  public.answer_pair(uuid, bigint, text),
+  public.record_view(bigint, uuid),
+  public.my_impact(uuid, int),
+  public.taste_saltiness(uuid),
+  public.taste_matches(uuid, int, int, int),
+  public.taste_match_places(uuid, uuid[], int, int)
+to service_role;

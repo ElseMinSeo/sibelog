@@ -43,6 +43,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pair_comparisons": {
+                  Row: {
+                    "answered_at": string | null,"created_at": string,"id": number,"review_a_id": number,"review_b_id": number,"score_a_snapshot": number | null,"score_b_snapshot": number | null,"user_id": string,"winner": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"created_at"?: string,"id"?: never,"review_a_id": number,"review_b_id": number,"score_a_snapshot"?: number | null,"score_b_snapshot"?: number | null,"user_id": string,"winner"?: string | null
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"created_at"?: string,"id"?: never,"review_a_id"?: number,"review_b_id"?: number,"score_a_snapshot"?: number | null,"score_b_snapshot"?: number | null,"user_id"?: string,"winner"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pair_comparisons_review_a_id_fkey"
+      columns: ["review_a_id"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pair_comparisons_review_b_id_fkey"
+      columns: ["review_b_id"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pair_comparisons_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"receipts": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"dedupe_key": string | null,"id": number,"image_dhash": unknown,"image_path": string | null,"image_sha256": string,"name_found": boolean | null,"reject_reason": string | null,"review_id": number,"status": string,"user_id": string,"visit_date": string | null
@@ -111,6 +143,32 @@ isOneToOne: true
       foreignKeyName: "restaurant_scores_restaurant_id_fkey"
       columns: ["restaurant_id"]
 isOneToOne: true
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurant_views": {
+                  Row: {
+                    "restaurant_id": number,"view_count": number,"view_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "restaurant_id": number,"view_count"?: number,"view_date": string
+                  }
+                  Update: {
+                    "restaurant_id"?: number,"view_count"?: number,"view_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_views_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurant_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurant_views_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
       referencedRelation: "restaurants"
       referencedColumns: ["id"]
     }
@@ -205,6 +263,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reward_unlocks": {
+                  Row: {
+                    "reward": string,"unlocked_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "reward": string,"unlocked_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "reward"?: string,"unlocked_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reward_unlocks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"score_priors": {
                   Row: {
                     "category_id": number | null,"mean": number,"review_count": number,"updated_at": string
@@ -242,6 +320,26 @@ isOneToOne: true
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tier_history": {
+                  Row: {
+                    "created_at": string,"from_tier": number,"id": number,"reason": string,"to_tier": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"from_tier": number,"id"?: never,"reason": string,"to_tier": number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"from_tier"?: number,"id"?: never,"reason"?: string,"to_tier"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tier_history_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
       referencedColumns: ["id"]
     }
                   ]
@@ -290,6 +388,14 @@ isOneToOne: false
             "am_i_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"answer_pair":
+{ Args: { "p_pair_id": number,"p_user_id": string,"p_winner": string }; Returns: boolean
+                           },
+"ask_pair":
+{ Args: { "p_review_id": number,"p_user_id": string }; Returns: {
+              "a_name": string,"b_name": string,"pair_id": number
+            }[]
+                           },
 "delete_user_reviews":
 { Args: { "p_bayes_c": number,"p_user_id": string }; Returns: number
                            },
@@ -309,6 +415,11 @@ isOneToOne: false
 "merge_restaurants":
 { Args: { "p_bayes_c": number,"p_source": number,"p_target": number }; Returns: undefined
                            },
+"my_impact":
+{ Args: { "p_days": number,"p_user_id": string }; Returns: {
+              "name": string,"restaurant_id": number,"slug": string,"views": number
+            }[]
+                           },
 "receipt_flags":
 { Args: { "p_date_gap_days": number,"p_far_km": number,"p_ids": (number)[],"p_new_count": number,"p_new_hours": number,"p_same_day": number,"p_similar_bits": number }; Returns: {
               "flags": (string)[],"receipt_id": number
@@ -316,6 +427,9 @@ isOneToOne: false
                            },
 "recompute_restaurant_score":
 { Args: { "p_bayes_c": number,"p_restaurant_id": number }; Returns: undefined
+                           },
+"record_view":
+{ Args: { "p_restaurant_id": number,"p_viewer": string }; Returns: undefined
                            },
 "refresh_score_priors":
 { Args: { "p_bayes_c": number }; Returns: number
@@ -327,6 +441,29 @@ isOneToOne: false
                            },
 "save_review":
 { Args: { "p_bayes_c": number,"p_comment": string,"p_dwell_ms": number,"p_is_valid": boolean,"p_restaurant_id": number,"p_revisit_intent": boolean,"p_tag_ids": (number)[],"p_taste_score": number,"p_user_id": string,"p_value_score": number }; Returns: number
+                           },
+"set_user_tier":
+{ Args: { "p_from": number,"p_reason": string,"p_to": number,"p_user_id": string }; Returns: boolean
+                           },
+"taste_match_places":
+{ Args: { "p_limit": number,"p_min_score": number,"p_peer_ids": (string)[],"p_user_id": string }; Returns: {
+              "name": string,"peers": number,"region": string,"restaurant_id": number,"slug": string
+            }[]
+                           },
+"taste_matches":
+{ Args: { "p_limit": number,"p_min_reviews": number,"p_top_tags": number,"p_user_id": string }; Returns: {
+              "nickname": string,"similarity": number,"tier": number,"user_id": string
+            }[]
+                           },
+"taste_saltiness":
+{ Args: { "p_user_id": string }; Returns: {
+              "category_name": string,"places": number,"saltiness": number,"top_category_id": number
+            }[]
+                           },
+"tier_stats":
+{ Args: { "p_pair_window": number,"p_user_ids": (string)[] }; Returns: {
+              "categories": number,"five_ratio": number,"max_score_ratio": number,"pair_consistency": number,"pair_count": number,"price_bands": number,"reviews": number,"score_values": number,"tier": number,"user_id": string,"weeks": number
+            }[]
                            }
           }
           Enums: {

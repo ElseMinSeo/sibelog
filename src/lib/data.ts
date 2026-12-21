@@ -78,7 +78,7 @@ export async function getReviews(restaurantId: number, pages = 1) {
   const { data, count, error } = await supabase
     .from("reviews")
     .select(
-      "id, user_id, taste_score, comment, revisit_intent, receipt_verified, created_at, updated_at, users(nickname), review_tags(tag_id)",
+      "id, user_id, taste_score, comment, revisit_intent, receipt_verified, created_at, updated_at, users(nickname, tier), review_tags(tag_id)",
       { count: "exact" },
     )
     .eq("restaurant_id", restaurantId)

@@ -36,6 +36,8 @@ export default defineConfig({
         DEMO_LOGIN: "1",
         GOOGLE_VISION_API_KEY: "e2e-vision-key",
         GOOGLE_VISION_ENDPOINT: "http://127.0.0.1:4010/v1/images:annotate",
+        // 짝 비교를 늘 묻는다 (기본은 3번에 1번. tiers.spec.ts)
+        PAIR_PROMPT_RATE: "1",
       },
       timeout: 120_000,
     },

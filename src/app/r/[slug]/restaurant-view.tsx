@@ -8,12 +8,14 @@ import { formatDate, formatPercent, formatScore, priceBandLabel, scoreLabel } fr
 import { splitTagCounts, tagsForRestaurant } from "@/lib/rating/tags"
 import { kakaoMapUrl, restaurantPath } from "@/lib/url"
 import { SCORE_SCHEDULE } from "@/config/rating"
+import { TIER_NAMES, TIERS_ENABLED } from "@/config/tiers"
 import { KAKAO_MAP_KEY, PUBLIC_DATA_CREDIT, SITE_NAME } from "@/config/site"
 import { DetailToolbar } from "./detail-toolbar"
 import { ReceiptPanel } from "./receipt-panel"
 import { ReportDialog } from "./report-dialog"
 import { RestaurantMap } from "./restaurant-map"
 import { ReviewSheet } from "./review-sheet"
+import { ViewBeacon } from "./view-beacon"
 
 export function restaurantMetadata(r: RestaurantDetail, opts: { index: boolean }): Metadata {
   const category = r.categories?.name ?? ""
@@ -59,6 +61,7 @@ export async function RestaurantView({
   return (
     <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 md:px-6 md:pt-6">
       <DetailToolbar title={r.name} path={path} />
+      <ViewBeacon restaurantId={r.id} />
       <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10 lg:gap-14">
         <div className="md:sticky md:top-20 md:self-start">
           <h1 className="text-2xl leading-snug font-bold tracking-tight text-balance md:text-[28px]">{r.name}</h1>
@@ -215,7 +218,9 @@ export async function RestaurantView({
                     {v.comment ? <p className="mt-1 max-w-prose text-[15px] break-words">{v.comment}</p> : null}
                     <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
                       <span className="py-3">
-                        {v.users?.nickname ?? "평가자"} · {formatDate(v.updated_at)}
+                        {v.users?.nickname ?? "평가자"}
+                        {/* 등급은 공개한다 (TIERS.md §9). 막 가입한 입문은 이름을 붙이지 않는다 */}
+                        {TIERS_ENABLED && v.users && v.users.tier >= 2 ? ` · ${TIER_NAMES[v.users.tier]}` : ""} · {formatDate(v.updated_at)}
                         {v.revisit_intent === true ? " · 다시 갈 생각 있음" : v.revisit_intent === false ? " · 다시 갈 생각 없음" : ""}
                       </span>
                       {v.user_id !== userId ? (

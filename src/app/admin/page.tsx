@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RECEIPT_REJECT_REASONS } from "@/config/rating"
+import { TIER_NAMES, TIER_REASON_LABELS } from "@/config/tiers"
 import { isAdmin, requireUserId } from "@/lib/auth"
 import { EXPOSURE_LABELS, exposureOf, exposureQuotas } from "@/lib/exposure"
 import { formatDate } from "@/lib/rating/format"
@@ -22,7 +23,7 @@ export default async function AdminPage() {
   if (!(await isAdmin())) notFound() // 운영자 화면이 있다는 것도 알리지 않는다
 
   const admin = createAdminClient()
-  const [reportsRes, reviewsRes, receiptsRes, topsRes] = await Promise.all([
+  const [reportsRes, reviewsRes, receiptsRes, topsRes, tiersRes] = await Promise.all([
     admin.from("reports").select("id, target_type, target_id, reason, created_at").eq("status", "open").order("created_at").limit(50),
     admin
       .from("reviews")
@@ -36,11 +37,13 @@ export default async function AdminPage() {
       .order("created_at")
       .limit(30),
     admin.from("categories").select("id, name, day_exposure, night_exposure").is("parent_id", null).order("sort_order"),
+    admin.from("tier_history").select("id, from_tier, to_tier, reason, created_at, users(nickname)").order("created_at", { ascending: false }).limit(30),
   ])
   if (reportsRes.error) throw reportsRes.error
   if (reviewsRes.error) throw reviewsRes.error
   if (receiptsRes.error) throw receiptsRes.error
   if (topsRes.error) throw topsRes.error
+  if (tiersRes.error) throw tiersRes.error
   const tops = topsRes.data
   // 옆에 보이는 "약 N곳": 점수 높은 가게 10곳 가운데 그 분류 몫 (모든 분류에 가게가 넉넉할 때)
   const quota = {
@@ -268,6 +271,31 @@ export default async function AdminPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="tiers" className="mt-10">
+        <h2 id="tiers" className="text-lg font-bold">
+          등급이 바뀐 기록
+        </h2>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          최근 30개. 참여자는 평가를 저장할 때, 평가자는 매일 새벽 2시에 판정합니다 (docs/TIERS.md).
+        </p>
+        {tiersRes.data.length === 0 ? (
+          <p className="mt-2 text-[15px] text-muted-foreground">아직 바뀐 사람이 없습니다.</p>
+        ) : (
+          <ul className="mt-2 divide-y rounded-xl border bg-card">
+            {tiersRes.data.map((h) => (
+              <li key={h.id} className="p-4 text-[15px]">
+                <p>
+                  <span className="font-medium">{h.users?.nickname ?? "지운 계정"}</span> · {TIER_NAMES[h.from_tier]} → {TIER_NAMES[h.to_tier]}
+                </p>
+                <p className="text-[13px] text-muted-foreground">
+                  {TIER_REASON_LABELS[h.reason] ?? h.reason} · {formatDate(h.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="exposure" className="mt-10">

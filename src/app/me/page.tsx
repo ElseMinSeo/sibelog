@@ -2,12 +2,16 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { DistributionBars } from "@/components/score"
 import { Button } from "@/components/ui/button"
+import { TIER_NAMES, TIERS_ENABLED } from "@/config/tiers"
 import { requireUserId } from "@/lib/auth"
 import { formatDate, scoreLabel } from "@/lib/rating/format"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { loadMyTier } from "@/lib/tier-server"
 import { restaurantPath } from "@/lib/url"
 import { signOut } from "../login/actions"
 import { DeleteAccountDialog, NicknameDialog } from "./account-dialogs"
+import { Rewards, TierProgress } from "./tier-section"
 
 export const metadata: Metadata = { title: "내 평가", robots: { index: false } }
 
@@ -21,7 +25,7 @@ const RECEIPT_STATUS: Record<string, string> = {
 export default async function MePage() {
   const userId = await requireUserId("/me")
   const supabase = await createClient()
-  const [{ data: me }, { data: reviews, error }] = await Promise.all([
+  const [{ data: me }, { data: reviews, error }, tier] = await Promise.all([
     supabase.from("users").select("nickname").eq("id", userId).maybeSingle(),
     supabase
       .from("reviews")
@@ -29,6 +33,14 @@ export default async function MePage() {
       .eq("user_id", userId)
       .order("updated_at", { ascending: false })
       .order("created_at", { referencedTable: "receipts", ascending: false }),
+    // 등급·보상 (TIERS.md). 끄면 아무것도 보이지 않는다
+    // 등급 쪽이 실패해도 내 평가·계정 화면은 열린다
+    TIERS_ENABLED
+      ? loadMyTier(createAdminClient(), userId).catch((e) => {
+          console.error("loadMyTier", e)
+          return null
+        })
+      : null,
   ])
   if (error) throw error
 
@@ -42,7 +54,10 @@ export default async function MePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">내 평가</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] text-muted-foreground">
-            <span>{me?.nickname}</span>
+            <span>
+              <span>{me?.nickname}</span>
+              {tier ? <span> · {TIER_NAMES[tier.tier]}</span> : null}
+            </span>
             {me ? <NicknameDialog nickname={me.nickname} /> : null}
           </p>
         </div>
@@ -52,6 +67,8 @@ export default async function MePage() {
           </Button>
         </form>
       </div>
+
+      {tier ? <TierProgress data={tier} /> : null}
 
       {reviews.length === 0 ? (
         // 처음 온 사람: 빈 분포 막대와 "4~5점이 많다면" 안내는 뜻이 없으니, 무엇이 여기에 모이는지와 갈 곳 하나만 보인다
@@ -77,6 +94,8 @@ export default async function MePage() {
               <DistributionBars dist={dist} label="내 점수 분포" />
             </div>
           </section>
+
+          {tier ? <Rewards data={tier} /> : null}
 
           <section aria-labelledby="my-list" className="mt-8 border-t pt-4">
             <h2 id="my-list" className="text-xl font-bold tracking-tight">

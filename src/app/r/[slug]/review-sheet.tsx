@@ -15,7 +15,7 @@ import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
 import type { Tag } from "@/lib/rating/tags"
 import { cn } from "@/lib/utils"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
-import { saveReview, startReview, type SaveReviewState } from "./actions"
+import { answerPair, type PairQuestion, saveReview, startReview, type SaveReviewState } from "./actions"
 
 export type ReviewSheetProps = {
   restaurant: { id: number; name: string; path: string }
@@ -35,6 +35,8 @@ export type ReviewSheetProps = {
 export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen }: ReviewSheetProps) {
   const router = useRouter()
   const [open, setOpen] = useState(defaultOpen)
+  // 저장 문구는 저장한 순간에 정한다. 저장 뒤 새로 고침하면 myReview가 생겨 "고쳤어요"로 바뀌기 때문
+  const [pair, setPair] = useState<{ q: PairQuestion; saved: string } | null>(null)
   const label = myReview ? "내 평가 고치기" : "평가 남기기"
 
   if (!loggedIn) {
@@ -45,6 +47,7 @@ export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen 
 
   function onOpenChange(next: boolean) {
     setOpen(next)
+    if (!next) setPair(null)
     if (!next && defaultOpen) router.replace(restaurant.path, { scroll: false })
   }
 
@@ -63,18 +66,23 @@ export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen 
           "max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:data-open:slide-in-from-bottom-8",
         )}
       >
-        {open ? (
+        {!open ? null : pair ? (
+          <PairStep pair={pair.q} saved={pair.saved} onDone={() => onOpenChange(false)} />
+        ) : (
           <ReviewForm
             restaurant={restaurant}
             tags={tags}
             myReview={myReview}
-            onSaved={() => {
-              toast.success(myReview ? "평가를 고쳤어요." : "평가를 저장했어요.", { description: `가게 점수는 ${SCORE_SCHEDULE}에 새로 계산해요.` })
-              onOpenChange(false)
+            onSaved={(next) => {
               router.refresh()
+              const saved = myReview ? "평가를 고쳤어요." : "평가를 저장했어요."
+              // 짝 비교를 물을 때는 같은 시트에서 저장 확인과 질문을 함께 보인다 (TIERS.md §6-3)
+              if (next) return setPair({ q: next, saved })
+              toast.success(saved, { description: `가게 점수는 ${SCORE_SCHEDULE}에 새로 계산해요.` })
+              onOpenChange(false)
             }}
           />
-        ) : null}
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -101,14 +109,14 @@ function ReviewForm({
   tags,
   myReview,
   onSaved,
-}: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: () => void }) {
+}: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: (pair: PairQuestion | null) => void }) {
   const [state, formAction, saving] = useActionState<SaveReviewState, FormData>(async (prev, fd) => {
     // 같은 가게 평가는 한 사람에 하나라 다시 저장해도 겹치지 않는다
     const result = await orFailed(() => saveReview(prev, fd), {
       lost: "연결이 끊겨 저장됐는지 확인하지 못했어요. 연결을 확인하고 다시 저장해 주세요.",
       failed: "저장하지 못했어요. 잠시 뒤 다시 저장해 주세요.",
     })
-    if (result?.ok) onSaved()
+    if (result?.ok) onSaved(result.pair)
     return result
   }, null)
   const [token, setToken] = useState("")
@@ -269,6 +277,49 @@ function ReviewForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+/**
+ * 저장 직후 짝 비교 한 번 (TIERS.md §6-3). 예전 점수는 보이지 않는다. 한 번 누르면 끝난다.
+ * 답을 보내지 못해도 시트는 닫는다 (평가는 이미 저장됐고, 이 질문은 선택이다).
+ */
+function PairStep({ pair, saved, onDone }: { pair: PairQuestion; saved: string; onDone: () => void }) {
+  const [sending, startSending] = useTransition()
+  const answer = (winner: "a" | "b" | null) =>
+    startSending(async () => {
+      await answerPair(pair.id, winner).catch(() => false)
+      onDone()
+    })
+  const choice = (winner: "a" | "b", name: string, when: string) => (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={sending}
+      onClick={() => answer(winner)}
+      className="h-auto min-h-14 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left whitespace-normal"
+    >
+      <span className="text-[13px] font-normal text-muted-foreground">{when}</span>
+      <span className="text-base font-semibold break-words">{name}</span>
+    </Button>
+  )
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <p role="status" className="flex items-center gap-1.5 text-[15px] font-semibold">
+        <Check aria-hidden strokeWidth={2.4} className="size-4" />
+        {saved}
+      </p>
+      <p className="mt-0.5 text-sm text-muted-foreground">가게 점수는 {SCORE_SCHEDULE}에 새로 계산해요.</p>
+      <DialogTitle className="mt-6 text-lg font-bold">하나만 더요. 어디가 더 맛있었나요?</DialogTitle>
+      <DialogDescription className="mt-1 text-sm">같은 종류의 가게 두 곳이에요. 점수는 생각하지 말고 맛만 떠올려 골라 주세요.</DialogDescription>
+      <div className="mt-5 grid gap-2">
+        {choice("a", pair.a, "방금 평가한 곳")}
+        {choice("b", pair.b, "전에 평가한 곳")}
+        <Button type="button" variant="ghost" size="touch" disabled={sending} onClick={() => answer(null)} className="w-full">
+          건너뛰기
+        </Button>
+      </div>
+    </div>
   )
 }
 

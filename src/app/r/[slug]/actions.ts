@@ -2,12 +2,14 @@
 
 import { z } from "zod"
 import { BAYES_C } from "@/config/rating"
+import { tierConfig } from "@/config/tiers"
 import { getUserId } from "@/lib/auth"
 import type { Database } from "@/lib/database.types"
 import { readDwellMs, signDwellToken } from "@/lib/rating/dwell"
 import { hasRequiredReason, isReviewValid, parseReviewForm } from "@/lib/rating/review"
 import { overLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { refreshAfterSave } from "@/lib/tier-server"
 
 // 체류 시간 토큰 서명 키. secret 키는 서버에만 있으니 따로 비밀값을 두지 않는다.
 const dwellSecret = () => process.env.SUPABASE_SECRET_KEY!
@@ -19,7 +21,13 @@ export async function startReview(restaurantId: number): Promise<string | null> 
   return signDwellToken(dwellSecret(), userId, restaurantId, Date.now())
 }
 
-export type SaveReviewState = { ok: true; at: number } | { ok: false; error: string } | null
+/** 저장 직후 묻는 짝 비교 (TIERS.md §6-3). a는 방금 저장한 가게, b는 전에 평가한 같은 종류의 가게 */
+export type PairQuestion = { id: number; a: string; b: string }
+
+export type SaveReviewState = { ok: true; at: number; pair: PairQuestion | null } | { ok: false; error: string } | null
+
+// 짝 비교를 묻는 비율. e2e는 PAIR_PROMPT_RATE=1로 늘 묻게 한다 (playwright.config.ts)
+const pairRate = () => Number(process.env.PAIR_PROMPT_RATE ?? tierConfig.PAIR_PROMPT_RATE)
 
 export async function saveReview(_prev: SaveReviewState, fd: FormData): Promise<SaveReviewState> {
   const userId = await getUserId()
@@ -61,7 +69,7 @@ export async function saveReview(_prev: SaveReviewState, fd: FormData): Promise<
     p_tag_ids: input.tagIds,
     p_bayes_c: BAYES_C,
   } as unknown as Database["public"]["Functions"]["save_review"]["Args"]
-  const { error } = await admin.rpc("save_review", args)
+  const { data: reviewId, error } = await admin.rpc("save_review", args)
   if (error) {
     if (error.code === "P0002") return { ok: false, error: "이 가게는 지금 평가할 수 없어요. 합쳐졌거나 내려간 가게예요." }
     if (error.code === "55000") return { ok: false, error: "문을 닫은 가게라 평가를 남길 수 없어요. 지난 평가는 그대로 남아 있어요." }
@@ -69,7 +77,26 @@ export async function saveReview(_prev: SaveReviewState, fd: FormData): Promise<
     console.error("saveReview", error)
     return { ok: false, error: "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요." }
   }
-  return { ok: true, at: Date.now() }
+  await refreshAfterSave(admin, userId)
+  return { ok: true, at: Date.now(), pair: isValid && Math.random() < pairRate() ? await askPair(admin, userId, reviewId) : null }
+}
+
+/** 짝 비교 상대를 골라 질문을 만든다. 상대가 없거나 실패하면 묻지 않는다 (저장은 이미 됐다). */
+async function askPair(admin: ReturnType<typeof createAdminClient>, userId: string, reviewId: number): Promise<PairQuestion | null> {
+  const { data, error } = await admin.rpc("ask_pair", { p_user_id: userId, p_review_id: reviewId })
+  if (error) console.error("askPair", error)
+  const row = data?.[0]
+  return row ? { id: row.pair_id, a: row.a_name, b: row.b_name } : null
+}
+
+/** 짝 비교 답. winner가 null이면 건너뛰기. 그 사람이 받은 질문에 한 번만 답할 수 있다. */
+export async function answerPair(pairId: number, winner: "a" | "b" | null): Promise<boolean> {
+  const userId = await getUserId()
+  if (!userId || !Number.isSafeInteger(pairId) || pairId <= 0 || !(winner === null || winner === "a" || winner === "b")) return false
+  const args = { p_user_id: userId, p_pair_id: pairId, p_winner: winner } as Database["public"]["Functions"]["answer_pair"]["Args"]
+  const { data, error } = await createAdminClient().rpc("answer_pair", args)
+  if (error) console.error("answerPair", error)
+  return data === true
 }
 
 export type ReportState = { ok: true } | { ok: false; error: string } | null
