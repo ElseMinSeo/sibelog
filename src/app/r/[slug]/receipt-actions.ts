@@ -5,6 +5,8 @@ import { RECEIPT_MAX_AGE_DAYS, RECEIPT_MAX_BYTES, RECEIPT_REJECT_REASONS } from 
 import { getUserId } from "@/lib/auth"
 import { overLimit } from "@/lib/rate-limit"
 import { canAutoVerify, dedupeKey, imageType, nameOnReceipt, readReceipt, todayKst } from "@/lib/receipt"
+import { receiptFlags } from "@/lib/receipt-flags"
+import { receiptFingerprint } from "@/lib/receipt-hash"
 import { readReceiptText } from "@/lib/receipt-ocr"
 import { RECEIPT_BUCKET, removeReceiptImages } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -21,6 +23,7 @@ const DUPLICATE = RECEIPT_REJECT_REASONS[4]
 /**
  * 영수증 올리기 (docs/plans/2026-12-16-receipt.md). 내 평가가 있는 가게에만.
  * 사진을 비공개 저장소에 넣고, 글자 읽기 키가 있으면 바로 확인한다. 바로 인증되지 않으면 운영자가 본다.
+ * 위조 의심 표시(receipt_flags)가 하나라도 걸리면 다 읽혀도 바로 인증하지 않는다. 올린 사람에게 이유는 알리지 않는다.
  */
 export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<ReceiptState> {
   const userId = await getUserId()
@@ -64,6 +67,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
 
   // 올릴 때마다 다른 경로. 같은 사진을 동시에 두 번 보내면 늦은 쪽이 지우는 사진이 먼저 들어간 쪽 사진이 되지 않게
   const path = `${userId}/${review.id}-${sha.slice(0, 16)}-${randomUUID().slice(0, 8)}.${type.ext}`
+  const fingerprint = await receiptFingerprint(bytes)
   const upload = await admin.storage.from(RECEIPT_BUCKET).upload(path, bytes, { contentType: type.mime })
   if (upload.error) {
     console.error("uploadReceipt storage", upload.error)
@@ -71,7 +75,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   }
   const { data: receipt, error: insertError } = await admin
     .from("receipts")
-    .insert({ review_id: review.id, user_id: userId, image_path: path, image_sha256: sha })
+    .insert({ review_id: review.id, user_id: userId, image_path: path, image_sha256: sha, image_dhash: fingerprint && `x${fingerprint}` })
     .select("id")
     .single()
   if (insertError) {
@@ -92,12 +96,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   const decidedAt = new Date().toISOString()
   const { error: updateError } = await admin
     .from("receipts")
-    .update({
-      visit_date: facts.date,
-      dedupe_key: dedupeKey(facts),
-      name_found: nameFound,
-      ...(auto ? { status: "verified", decided_by: "auto", decided_at: decidedAt, image_path: null } : {}),
-    })
+    .update({ visit_date: facts.date, dedupe_key: dedupeKey(facts), name_found: nameFound })
     .eq("id", receipt.id)
   if (updateError?.code === "23505") {
     // 같은 날짜·승인번호의 영수증이 이미 다른 평가에 쓰였다 (다시 찍은 사진이라 사진 해시는 달랐다)
@@ -117,6 +116,21 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
     return { ok: true, status: "pending" }
   }
   if (!auto) return { ok: true, status: "pending" }
+  // 읽은 날짜까지 넣은 뒤에 본다 (같은 날 여러 곳, 평가 날짜와 어긋남)
+  const flags = await receiptFlags(admin, [receipt.id]).catch((error) => {
+    console.error("uploadReceipt flags", error)
+    return null
+  })
+  if (!flags || flags.get(receipt.id)?.length) return { ok: true, status: "pending" }
+  const { error: verifyError } = await admin
+    .from("receipts")
+    .update({ status: "verified", decided_by: "auto", decided_at: decidedAt, image_path: null })
+    .eq("id", receipt.id)
+    .eq("status", "pending")
+  if (verifyError) {
+    console.error("uploadReceipt verify", verifyError)
+    return { ok: true, status: "pending" }
+  }
   await removeReceiptImages(admin, [path])
   return { ok: true, status: "verified" }
 }

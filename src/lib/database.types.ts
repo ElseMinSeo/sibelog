@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"receipts": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"dedupe_key": string | null,"id": number,"image_path": string | null,"image_sha256": string,"name_found": boolean | null,"reject_reason": string | null,"review_id": number,"status": string,"user_id": string,"visit_date": string | null
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"dedupe_key": string | null,"id": number,"image_dhash": unknown,"image_path": string | null,"image_sha256": string,"name_found": boolean | null,"reject_reason": string | null,"review_id": number,"status": string,"user_id": string,"visit_date": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_path"?: string | null,"image_sha256": string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id": number,"status"?: string,"user_id": string,"visit_date"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_dhash"?: unknown,"image_path"?: string | null,"image_sha256": string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id": number,"status"?: string,"user_id": string,"visit_date"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_path"?: string | null,"image_sha256"?: string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id"?: number,"status"?: string,"user_id"?: string,"visit_date"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"dedupe_key"?: string | null,"id"?: never,"image_dhash"?: unknown,"image_path"?: string | null,"image_sha256"?: string,"name_found"?: boolean | null,"reject_reason"?: string | null,"review_id"?: number,"status"?: string,"user_id"?: string,"visit_date"?: string | null
                   }
                   Relationships: [
                     {
@@ -308,6 +308,11 @@ isOneToOne: false
                            },
 "merge_restaurants":
 { Args: { "p_bayes_c": number,"p_source": number,"p_target": number }; Returns: undefined
+                           },
+"receipt_flags":
+{ Args: { "p_date_gap_days": number,"p_far_km": number,"p_ids": (number)[],"p_new_count": number,"p_new_hours": number,"p_same_day": number,"p_similar_bits": number }; Returns: {
+              "flags": (string)[],"receipt_id": number
+            }[]
                            },
 "recompute_restaurant_score":
 { Args: { "p_bayes_c": number,"p_restaurant_id": number }; Returns: undefined

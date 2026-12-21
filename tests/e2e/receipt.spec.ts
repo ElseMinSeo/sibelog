@@ -9,11 +9,16 @@ test.describe.configure({ mode: "serial" })
 
 const VISION = "http://127.0.0.1:4010"
 
-/** 사진마다 다른 PNG (같은 사진은 두 번 올릴 수 없다). 잡음이라 줄여도 겹치지 않는다. */
-function noisePng(width = 120, height = 160) {
+/** 잡음 픽셀 (줄마다 앞 1바이트는 PNG 필터 0). */
+function noiseRaw(width = 120, height = 160) {
   const row = width * 3 + 1
   const raw = Buffer.alloc(row * height)
   for (let y = 0; y < height; y += 1) randomFillSync(raw, y * row + 1, width * 3)
+  return raw
+}
+
+/** 사진마다 다른 PNG (같은 사진은 두 번 올릴 수 없다). 잡음이라 줄여도 겹치지 않는다. */
+function noisePng(width = 120, height = 160, raw = noiseRaw(width, height)) {
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type, "ascii"), data])
     const head = Buffer.alloc(4)
@@ -40,11 +45,11 @@ async function nextVisionText(text: string) {
   expect(res.ok).toBe(true)
 }
 
-async function sendReceipt(page: Page) {
+async function sendReceipt(page: Page, photo = noisePng()) {
   const panel = page.getByRole("region", { name: "영수증 인증", exact: true })
   await panel.getByRole("button", { name: /영수증 (다시 )?올리기/ }).click()
   const dialog = page.getByRole("dialog", { name: "영수증 올리기" })
-  await dialog.getByLabel("영수증 사진").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: noisePng() })
+  await dialog.getByLabel("영수증 사진").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: photo })
   await expect(dialog.getByRole("img", { name: "고른 영수증 사진" })).toBeVisible()
   await dialog.getByRole("button", { name: "영수증 보내기" }).click()
   await expect(dialog).toBeHidden()
@@ -156,4 +161,41 @@ test("같은 승인번호의 영수증은 다른 평가에 쓸 수 없다", asyn
   await expect(other.getByRole("region", { name: "영수증 인증", exact: true }).getByRole("button", { name: "영수증 다시 올리기" })).toBeVisible()
   expect((await admin.storage.from("receipts").list(second.user.id)).data ?? []).toHaveLength(0)
   await otherContext.close()
+})
+
+test("거의 같은 사진을 다른 평가에 올리면 다 읽혀도 바로 인증하지 않고, 운영자에게 살펴볼 점이 보인다", async ({ page, context, browser }) => {
+  const t = tag()
+  const raw = noiseRaw()
+  const first = await reviewed(`지문식당${t}`)
+  await loginAs(context, first.user)
+  await page.goto(pathOf(first.place.slug))
+  await nextVisionText(receiptText(`지문식당${t}`, `3${Date.now()}`.slice(0, 10)))
+  await sendReceipt(page, noisePng(120, 160, raw))
+  await expect(page.getByText("영수증을 인증했어요.")).toBeVisible()
+
+  // 다른 사람이 그 사진을 한 점만 고쳐(파일은 다르다) 다른 가게 영수증으로 올린다
+  const edited = Buffer.from(raw)
+  edited[1] ^= 0xff
+  const second = await reviewed(`지문다른집${t}`)
+  const otherContext = await browser.newContext()
+  const other = await otherContext.newPage()
+  await loginAs(otherContext, second.user)
+  await other.goto(pathOf(second.place.slug))
+  await nextVisionText(receiptText(`지문다른집${t}`, `4${Date.now()}`.slice(0, 10)))
+  const status = await sendReceipt(other, noisePng(120, 160, edited))
+  await expect(other.getByText("영수증을 받았어요. 확인이 끝나면 표시됩니다.")).toBeVisible()
+  await expect(status).toContainText("영수증을 확인하고 있어요.")
+  await otherContext.close()
+
+  const operator = await createUser()
+  await makeAdmin(operator.id)
+  const opContext = await browser.newContext()
+  const op = await opContext.newPage()
+  await loginAs(opContext, operator)
+  await op.goto("/admin")
+  const item = op.getByRole("region", { name: /영수증 확인/ }).getByRole("listitem").filter({ hasText: `지문다른집${t}` })
+  await expect(item).toContainText(`가게 이름 찾음, 날짜 ${todayKst()}`)
+  await expect(item.getByText("살펴볼 점")).toBeVisible()
+  await expect(item.getByRole("listitem")).toHaveText(["다른 평가에 올라온 영수증 사진과 거의 같아요"])
+  await opContext.close()
 })

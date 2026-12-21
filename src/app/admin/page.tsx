@@ -7,6 +7,7 @@ import { RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { isAdmin, requireUserId } from "@/lib/auth"
 import { EXPOSURE_LABELS, exposureOf, exposureQuotas } from "@/lib/exposure"
 import { formatDate } from "@/lib/rating/format"
+import { RECEIPT_FLAG_LABELS, receiptFlags } from "@/lib/receipt-flags"
 import { RECEIPT_BUCKET } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restaurantPath } from "@/lib/url"
@@ -51,6 +52,7 @@ export default async function AdminPage() {
   const receiptPaths = receipts.flatMap((r) => (r.image_path ? [r.image_path] : []))
   const signed = receiptPaths.length ? (await admin.storage.from(RECEIPT_BUCKET).createSignedUrls(receiptPaths, 600)).data : null
   const receiptUrl = new Map((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])))
+  const flagsOf = await receiptFlags(admin, receipts.map((r) => r.id))
   const reports = reportsRes.data
   const reviews = reviewsRes.data
 
@@ -128,7 +130,8 @@ export default async function AdminPage() {
           영수증 확인 <span className="font-normal text-muted-foreground">({receipts.length}건 대기)</span>
         </h2>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          가게 이름과 날짜가 맞으면 인증합니다. 인증이든 거절이든 결정하면 사진은 지워집니다.
+          가게 이름과 날짜가 맞으면 인증합니다. 인증이든 거절이든 결정하면 사진은 지워집니다. &lsquo;살펴볼 점&rsquo;이 붙은 영수증은
+          위조일 수 있어 바로 인증하지 않은 것입니다. 사진을 더 꼼꼼히 보세요.
         </p>
         {receipts.length === 0 ? (
           <p className="mt-2 text-[15px] text-muted-foreground">확인할 영수증이 없습니다.</p>
@@ -137,6 +140,7 @@ export default async function AdminPage() {
             {receipts.map((rc) => {
               const url = rc.image_path ? receiptUrl.get(rc.image_path) : undefined
               const place = rc.reviews?.restaurants
+              const flags = flagsOf.get(rc.id) ?? []
               return (
                 <li key={rc.id} className="space-y-3 p-4">
                   <p className="text-[15px]">
@@ -156,6 +160,16 @@ export default async function AdminPage() {
                       ? "안 함"
                       : `가게 이름 ${rc.name_found ? "찾음" : "못 찾음"}, 날짜 ${rc.visit_date ?? "못 찾음"}`}
                   </p>
+                  {flags.length ? (
+                    <div className="text-[15px]">
+                      <p className="font-bold text-destructive">살펴볼 점</p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                        {flags.map((f) => (
+                          <li key={f}>{RECEIPT_FLAG_LABELS[f] ?? f}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                   {url ? (
                     <a href={url} target="_blank" rel="noreferrer" className="block w-fit border">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 10분짜리 서명 주소라 이미지 최적화를 거치지 않는다 */}

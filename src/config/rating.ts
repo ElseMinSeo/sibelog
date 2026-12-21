@@ -65,6 +65,25 @@ export const RECEIPT_MAX_BYTES = 3_670_016
 /** 브라우저가 영수증 사진을 줄일 때 긴 변 픽셀. 글자를 읽기에 충분하다. */
 export const RECEIPT_MAX_SIDE = 1600
 
+/**
+ * 영수증 위조 의심 표시 기준 (receipt_flags, docs/plans/2026-12-16-receipt.md "위조 대비"). 하나라도 걸리면 바로 인증하지 않고
+ * 운영자가 본다. 거절하지는 않는다. 값은 합성 영수증과 짐작으로 정했으니 실제 영수증이 쌓이면 다시 본다.
+ */
+export const RECEIPT_FLAGS = {
+  /** 사진 지문(512비트)이 이 비트 수 이하로 다르면 '거의 같은 사진' */
+  similarBits: 10,
+  /** 한 사람이 같은 영수증 날짜에 이만큼 이상의 가게 */
+  sameDayPlaces: 4,
+  /** 한 사람의 같은 영수증 날짜 가게 둘이 이 거리(km) 넘게 떨어짐 */
+  farKm: 100,
+  /** 가입하고 이 시간 안에 */
+  newAccountHours: 24,
+  /** 영수증을 이만큼 이상 */
+  newAccountReceipts: 3,
+  /** 영수증 날짜가 평가를 처음 쓴 날보다 이 날수 넘게 앞 */
+  dateGapDays: 30,
+} as const
+
 /** 운영자가 영수증을 거절할 때 고르는 이유. 올린 사람에게 그대로 보인다. */
 export const RECEIPT_REJECT_REASONS = [
   "가게 이름이 안 보이거나 다른 가게 영수증이에요.",
