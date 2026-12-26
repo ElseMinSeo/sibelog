@@ -126,9 +126,9 @@ http://localhost:3000 을 연다. 처음에는 가게가 하나도 없다. 아�
 - 좌표(EPSG:5174)는 위도·경도(WGS84)로 바꿔 저장한다. 좌표가 없는 가게는 지도 대신 주소로 카카오맵을 연다.
 - 공공데이터 가게 화면 아래에 출처를 적는다 (공공누리 출처 표시).
 
-## 데모 올리기 (Vercel + Supabase, 체험 로그인)
+## 데모 올리기 (Vercel + Supabase)
 
-정식 오픈 전, 화면을 웹에서 만져 보는 용도. 로그인 회사 키 없이 "체험 계정으로 로그인" 버튼 하나로 들어간다.
+정식 오픈 전, 화면을 웹에서 만져 보는 용도. 로그인은 이메일 가입으로 한다 (체험 로그인은 2026-12-26에 없앴다).
 Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 올리면 자동으로 다시 배포된다.
 
 1. **Supabase 프로젝트 만들기.** supabase.com → New project. Region은 Northeast Asia (Seoul).
@@ -141,7 +141,7 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    한 번 돌린다 (홈의 동네·종류별 가게 수). 안 돌리면 첫 화면 아래쪽이 오류가 난다.
    그 뒤로도 `supabase/migrations`에 새 파일이 생기면, 배포 전에 아직 안 돌린 파일만 이름 순서대로 한 번씩 돌린다
    (2026-12-21: `20261221000001_receipt_flags.sql` → `20261221000002_tiers.sql`).
-3. **체험 로그인 켜기.** Authentication → Sign In / Providers → "Allow anonymous sign-ins"를 켜고 저장.
+3. **이메일 가입 켜기.** 아래 "이메일 가입 메일 보내기"를 따른다. 안 하면 아무도 가입 메일을 받지 못한다.
 4. **주소 등록.** Authentication → URL Configuration: Site URL `https://sibelog.vercel.app`,
    Redirect URLs에 `https://sibelog.vercel.app/**`.
 5. **키 복사.** Project Settings → API Keys: publishable 키(`sb_publishable_…`)와 secret 키(`sb_secret_…`).
@@ -154,21 +154,37 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
    | `SUPABASE_SECRET_KEY` | `sb_secret_…` (Sensitive로. 절대 `NEXT_PUBLIC_`을 붙이지 않는다) |
    | `NEXT_PUBLIC_SITE_URL` | `https://sibelog.vercel.app` |
-   | `DEMO_LOGIN` | `1` |
    | `CRON_SECRET` | (선택) 아무 긴 무작위 글자. 없으면 주간 점수 계산과 매일 등급 판정만 안 돈다 |
 
 7. **다시 배포.** Deployments → 맨 위 배포 → ⋯ → Redeploy. 환경 변수는 다시 배포해야 들어간다.
-8. `https://sibelog.vercel.app` → 로그인 → "체험 계정으로 로그인".
+8. `https://sibelog.vercel.app` → 로그인 → 회원가입.
 
 - 환경 변수가 없거나 주소 모양이 틀리면 모든 화면이 500 오류다 (로그인 확인이 Supabase 주소부터 찾는다).
   Vercel → Logs의 빨간 줄에 `Invalid supabaseUrl`이 보이면 주소 값에 `<` `>` 같은 예시 글자가 남은 것이다.
 - 새로 만든 Supabase 프로젝트는 새 표에 읽기 권한을 자동으로 주지 않는다. 그래서 권한을 마이그레이션에 직접 적는다
   (`20261210000001_explicit_grants.sql`). 새 표를 만들 때도 grant를 직접 적는다.
 - 서버는 서울(`icn1`)에서 돈다 (`vercel.json`). Supabase도 서울이어야 빠르다.
-- 체험 계정은 그 브라우저에만 남는다. 누구나 만들 수 있으니 정식으로 열기 전에 `DEMO_LOGIN`을 지우고
-  Supabase에서 익명 로그인을 끈다. 남은 체험 계정은 Authentication → Users에서 "Anonymous"로 보인다.
 - 이 SQL 파일로 만든 프로젝트에 나중에 `supabase db push`를 쓰려면 먼저
   `supabase migration repair --status applied 20261206000001 20261206000002 20261206000003 20261206000004 20261206000005 20261210000001 20261211000001`.
+
+## 이메일 가입 메일 보내기
+
+가입과 비밀번호 찾기는 메일로 6자리 번호를 보낸다. Supabase 기본 메일은 프로젝트 팀원에게만, 한 시간에 2통까지만 가고,
+무료 요금제는 메일 내용도 못 바꾼다. 그래서 보내는 메일 계정(SMTP)을 먼저 연결한다.
+
+1. **보내는 메일 계정.** 받는 사람에게 이 주소가 보인다. 개인 메일 말고 서비스용 Gmail을 새로 만드는 편이 낫다.
+   Google 계정에서 2단계 인증을 켜고 <https://myaccount.google.com/apppasswords>에서 앱 비밀번호 16자리를 만든다.
+   Google 비밀번호를 바꾸면 앱 비밀번호가 지워지니 다시 만들어 넣는다.
+2. **SMTP 연결.** Supabase → Authentication → Emails → SMTP Settings에서 Custom SMTP를 켠다. Host `smtp.gmail.com`, Port `465`,
+   Username은 Gmail 주소, Password는 앱 비밀번호, Sender email은 같은 Gmail 주소, Sender name `시베로그`.
+3. **메일 내용.** Authentication → Email Templates.
+   - Confirm sign up: 제목 `시베로그 가입 확인 번호`, 본문은 [`supabase/templates/confirm-signup.html`](supabase/templates/confirm-signup.html)
+   - Reset password: 제목 `시베로그 비밀번호 바꾸기 번호`, 본문은 [`supabase/templates/reset-password.html`](supabase/templates/reset-password.html)
+   - 링크(`{{ .ConfirmationURL }}`)를 넣지 않는다. 링크로 확인하면 비밀번호를 새로 정하는 단계를 건너뛰어, 남의 이메일로 먼저 가입을
+     걸어 둔 사람의 비밀번호가 살아남는다.
+4. **확인.** Authentication → Sign In / Providers에서 Email이 켜져 있고 **Confirm email도 켜져 있어야** 한다 (기본값).
+   끄면 남의 이메일로도 가입된다. 사이트는 꺼진 것을 알아채면 가입을 막는다. Allow anonymous sign-ins는 끈다.
+- 보내는 양은 SMTP를 켜면 한 시간 30통이 기본이고 Authentication → Rate Limits에서 바꾼다.
 
 ## 운영에 올리기 (사용자 확인 후에만)
 
@@ -187,7 +203,7 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
    npx supabase db push
    ```
 
-3. **로그인 (카카오·Google·Apple).** 켠 방법만 로그인 화면에 버튼이 나온다. 세 곳 모두 Redirect URI(콜백)는
+3. **로그인 (카카오·Google·Apple).** 이메일 가입은 위 절. 여기서 켠 방법만 로그인 화면에 버튼이 나온다. Apple은 유료 계정이 없어 켜지 않기로 했다 (2026-12-26). 세 곳 모두 Redirect URI(콜백)는
    `https://<프로젝트 ref>.supabase.co/auth/v1/callback`이다.
    - **카카오**: Kakao Developers에서 앱을 만들고 카카오 로그인을 켠다. Supabase는 동의 항목
      `profile_nickname`, `profile_image`, `account_email` 세 가지를 요청한다. 앱의 동의 항목에 셋이 다
@@ -219,7 +235,9 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 
    ```sql
    insert into private.admins (user_id)
-   select id from public.users where nickname = '평가자-xxxxxx';
+   select id from public.users where nickname = '평가자-xxxxxx'
+   on conflict do nothing
+   returning user_id;
    ```
 
    닉네임은 그 사람의 "내 평가" 화면에 보인다. 그 뒤 `/admin`이 열린다.

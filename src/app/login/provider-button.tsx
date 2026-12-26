@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
-import { Button } from "@/components/ui/button"
 import { LOGIN_PROVIDERS, type LoginProvider } from "@/lib/auth-providers"
 import { cn } from "@/lib/utils"
-import { signInDemo } from "./actions"
 
 // 각 회사 로그인 버튼 안내(색, 로고, 문구)를 따른다. 로고는 그 회사의 실제 표식.
 // 회사 색이라 테마로 뒤집지 않는다. 대신 각 회사가 어두운 바탕용으로 정한 모양을 밤 테마(dark:)에 쓴다.
@@ -63,16 +61,6 @@ export function ProviderButton({ provider }: { provider: LoginProvider }) {
       <Logo provider={provider} />
       {mine ? `${COMPANY[provider]} 화면으로 넘어가는 중…` : label}
     </button>
-  )
-}
-
-export function DemoSubmit() {
-  const { pending, data } = useFormStatus()
-  const mine = pending && !data?.get("provider")
-  return (
-    <Button type="submit" formAction={signInDemo} size="cta" className="w-full" disabled={pending} aria-busy={mine || undefined}>
-      {mine ? "체험 계정 만드는 중…" : "체험 계정으로 로그인"}
-    </Button>
   )
 }
 

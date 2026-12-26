@@ -205,11 +205,11 @@
     // Allow/disallow new user signups to your project. Existing users can still sign in.
     "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
-    "enable_anonymous_sign_ins": true, // 데모 체험 로그인 시험용. 버튼은 DEMO_LOGIN=1일 때만 보인다
+    "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    "minimum_password_length": 8, // src/lib/email-auth.ts의 PASSWORD_MIN과 같게
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -258,7 +258,7 @@
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
       // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      "enable_confirmations": true, // 끄면 남의 이메일로도 가입된다. 끄지 않는다
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
@@ -282,13 +282,17 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // 링크 대신 6자리 번호를 보낸다 ({{ .Token }}). 운영은 대시보드 Authentication → Email Templates에 같은 내용을 붙여 넣는다 (README).
+      "template": {
+        "confirmation": {
+          "subject": "시베로그 가입 확인 번호",
+          "content_path": "./supabase/templates/confirm-signup.html"
+        },
+        "recovery": {
+          "subject": "시베로그 비밀번호 바꾸기 번호",
+          "content_path": "./supabase/templates/reset-password.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
