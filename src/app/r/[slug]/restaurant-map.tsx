@@ -2,6 +2,7 @@
 
 import Script from "next/script"
 import { useRef, useState } from "react"
+import { useI18n } from "@/lib/i18n/client"
 
 // 카카오맵 JavaScript API 중 여기서 쓰는 것만
 type LatLng = object
@@ -22,6 +23,7 @@ declare global {
 export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat: number; lng: number; name: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
+  const { t } = useI18n()
 
   function draw() {
     const maps = window.kakao?.maps
@@ -40,7 +42,7 @@ export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat:
   }
 
   if (failed) {
-    return <p className="flex h-44 w-full items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">지도를 불러오지 못했습니다</p>
+    return <p className="flex h-44 w-full items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">{t("지도를 불러오지 못했습니다")}</p>
   }
   return (
     <>
@@ -50,7 +52,7 @@ export function RestaurantMap({ appKey, lat, lng, name }: { appKey: string; lat:
         onReady={draw}
         onError={() => setFailed(true)}
       />
-      <div ref={box} role="img" aria-label={`${name} 위치 지도`} className="h-44 w-full overflow-hidden rounded-xl bg-muted" />
+      <div ref={box} role="img" aria-label={t("{name} 위치 지도", { name })} className="h-44 w-full overflow-hidden rounded-xl bg-muted" />
     </>
   )
 }

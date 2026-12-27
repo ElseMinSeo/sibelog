@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Reward } from "@/config/tiers"
+import { createI18n } from "@/lib/i18n/core"
 import {
   gauge,
   isT2,
@@ -12,6 +13,8 @@ import {
   t3Checklist,
   type TierStats,
 } from "@/lib/tiers"
+
+const ko = createI18n("ko", {})
 
 const base: TierStats = {
   reviews: 0,
@@ -70,7 +73,7 @@ describe("T3 조건", () => {
   it("양·폭은 숫자를, 판단 조건은 충족 여부만 준다", () => {
     const list = t3Checklist(s({ reviews: 12, categories: 5 }))
     expect(list.find((c) => c.label === "유효 평가")).toEqual({ label: "유효 평가", met: false, value: "12/20" })
-    expect(list.find((c) => c.label === "음식 분류")).toEqual({ label: "음식 분류", met: true, value: "3/3" })
+    expect(list.find((c) => c.label === "음식 분류##count")).toEqual({ label: "음식 분류##count", met: true, value: "3/3" })
     for (const c of list.slice(4)) expect(c.value).toBeUndefined()
   })
 
@@ -143,20 +146,20 @@ describe("진행 게이지 (TIERS.md §5-2)", () => {
 
 describe("짠 정도 문구", () => {
   it("음수는 짜게, 양수는 후하게, 0에 가까우면 같게", () => {
-    expect(saltinessText(-0.8)).toBe("다른 사람보다 평균 0.8점 짜게 줘요.")
-    expect(saltinessText(1.25)).toBe("다른 사람보다 평균 1.3점 후하게 줘요.")
-    expect(saltinessText(0.04)).toBe("다른 사람과 거의 같게 줘요.")
-    expect(saltinessText(-0.04)).toBe("다른 사람과 거의 같게 줘요.")
-    expect(saltinessText(null)).toContain("견줄 수 없어요")
-    expect(saltinessShort(-0.33)).toBe("0.3점 짜게")
-    expect(saltinessShort(0)).toBe("거의 같게")
+    expect(saltinessText(-0.8, ko)).toBe("다른 사람보다 평균 0.8점 짜게 줘요.")
+    expect(saltinessText(1.25, ko)).toBe("다른 사람보다 평균 1.3점 후하게 줘요.")
+    expect(saltinessText(0.04, ko)).toBe("다른 사람과 거의 같게 줘요.")
+    expect(saltinessText(-0.04, ko)).toBe("다른 사람과 거의 같게 줘요.")
+    expect(saltinessText(null, ko)).toContain("견줄 수 없어요")
+    expect(saltinessShort(-0.33, ko)).toBe("0.3점 짜게")
+    expect(saltinessShort(0, ko)).toBe("거의 같게")
   })
 })
 
 describe("남은 조건 문구", () => {
   it("남은 것만 말한다 (받침에 맞춘 조사)", () => {
-    expect(remainingText({ reviews: 2, weeks: 1 })).toBe("평가 2건, 평가한 주 1주가 더 쌓이면 열려요.")
-    expect(remainingText({ reviews: 3, weeks: 0 })).toBe("평가 3건이 더 쌓이면 열려요.")
-    expect(remainingText({ reviews: 0, weeks: 2 })).toBe("평가한 주 2주가 더 쌓이면 열려요.")
+    expect(remainingText({ reviews: 2, weeks: 1 }, ko.t)).toBe("평가 2건, 평가한 주 1주가 더 쌓이면 열려요.")
+    expect(remainingText({ reviews: 3, weeks: 0 }, ko.t)).toBe("평가 3건이 더 쌓이면 열려요.")
+    expect(remainingText({ reviews: 0, weeks: 2 }, ko.t)).toBe("평가한 주 2주가 더 쌓이면 열려요.")
   })
 })

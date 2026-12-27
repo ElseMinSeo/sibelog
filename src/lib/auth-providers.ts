@@ -1,10 +1,12 @@
+import type { Msg } from "@/lib/i18n/core"
+
 // 로그인 방법. 버튼 순서도 이 순서. 실제로 켜고 끄는 것은 Supabase 대시보드(운영)나
 // supabase/config.jsonc(로컬)에서 한다. 여기 있어도 Supabase에서 꺼져 있으면 버튼이 안 보인다.
 export const LOGIN_PROVIDERS = [
   { id: "kakao", label: "카카오 로그인" },
   { id: "google", label: "Google 계정으로 로그인" },
   { id: "apple", label: "Apple로 로그인" },
-] as const
+] as const satisfies readonly { id: string; label: Msg }[]
 
 export type LoginProvider = (typeof LOGIN_PROVIDERS)[number]["id"]
 

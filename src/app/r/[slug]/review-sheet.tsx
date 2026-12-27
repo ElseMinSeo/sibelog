@@ -15,6 +15,8 @@ import { hasRequiredReason, requiredReasonPolarity } from "@/lib/rating/review"
 import type { Tag } from "@/lib/rating/tags"
 import { cn } from "@/lib/utils"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
+import { useI18n } from "@/lib/i18n/client"
+import type { Msg } from "@/lib/i18n/core"
 import { answerPair, type PairQuestion, saveReview, startReview, type SaveReviewState } from "./actions"
 
 export type ReviewSheetProps = {
@@ -34,10 +36,11 @@ export type ReviewSheetProps = {
 
 export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen }: ReviewSheetProps) {
   const router = useRouter()
+  const { t } = useI18n()
   const [open, setOpen] = useState(defaultOpen)
   // 저장 문구는 저장한 순간에 정한다. 저장 뒤 새로 고침하면 myReview가 생겨 "고쳤어요"로 바뀌기 때문
   const [pair, setPair] = useState<{ q: PairQuestion; saved: string } | null>(null)
-  const label = myReview ? "내 평가 고치기" : "평가 남기기"
+  const label = t(myReview ? "내 평가 고치기" : "평가 남기기")
 
   if (!loggedIn) {
     // 로그인은 이 버튼을 누른 순간에만 (SPEC §7). 끝나면 평가 화면으로 돌아온다.
@@ -75,10 +78,10 @@ export function ReviewSheet({ restaurant, tags, myReview, loggedIn, defaultOpen 
             myReview={myReview}
             onSaved={(next) => {
               router.refresh()
-              const saved = myReview ? "평가를 고쳤어요." : "평가를 저장했어요."
+              const saved = t(myReview ? "평가를 고쳤어요." : "평가를 저장했어요.")
               // 짝 비교를 물을 때는 같은 시트에서 저장 확인과 질문을 함께 보인다 (TIERS.md §6-3)
               if (next) return setPair({ q: next, saved })
-              toast.success(saved, { description: `가게 점수는 ${SCORE_SCHEDULE}에 새로 계산해요.` })
+              toast.success(saved, { description: t("가게 점수는 {when}에 새로 계산해요.", { when: t(SCORE_SCHEDULE) }) })
               onOpenChange(false)
             }}
           />
@@ -110,9 +113,10 @@ function ReviewForm({
   myReview,
   onSaved,
 }: Omit<ReviewSheetProps, "loggedIn" | "defaultOpen"> & { onSaved: (pair: PairQuestion | null) => void }) {
+  const { t, tx } = useI18n()
   const [state, formAction, saving] = useActionState<SaveReviewState, FormData>(async (prev, fd) => {
     // 같은 가게 평가는 한 사람에 하나라 다시 저장해도 겹치지 않는다
-    const result = await orFailed(() => saveReview(prev, fd), {
+    const result = await orFailed(t, () => saveReview(prev, fd), {
       lost: "연결이 끊겨 저장됐는지 확인하지 못했어요. 연결을 확인하고 다시 저장해 주세요.",
       failed: "저장하지 못했어요. 잠시 뒤 다시 저장해 주세요.",
     })
@@ -125,7 +129,7 @@ function ReviewForm({
   const [selected, setSelected] = useState<number[]>(myReview?.tagIds ?? [])
   const [comment, setComment] = useState(myReview?.comment ?? "")
   const hasOptional = Boolean(myReview && (myReview.value_score !== null || myReview.revisit_intent !== null || myReview.comment))
-  const otherIds = new Set(tags.other.map((t) => t.id))
+  const otherIds = new Set(tags.other.map((tag) => tag.id))
   const [moreOpen, setMoreOpen] = useState(hasOptional || selected.some((id) => otherIds.has(id)))
 
   // 시트를 연 시각을 서버에 기록한다 (체류 시간)
@@ -136,9 +140,9 @@ function ReviewForm({
 
   const need = score === null ? null : requiredReasonPolarity(score)
   const reasonTags = need ? tags.reasons[need] : []
-  const reasonIds = new Set(reasonTags.map((t) => t.id))
+  const reasonIds = new Set(reasonTags.map((tag) => tag.id))
   const allTags = [...tags.taste, ...tags.other]
-  const selectedTags = allTags.filter((t) => selected.includes(t.id))
+  const selectedTags = allTags.filter((tag) => selected.includes(tag.id))
   const reasonOk = score !== null && hasRequiredReason(score, selectedTags)
   const full = selected.length >= MAX_TAGS
 
@@ -146,8 +150,8 @@ function ReviewForm({
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX_TAGS ? cur : [...cur, id]))
   }
 
-  const chip = (t: Tag) => (
-    <TagChip key={t.id} tag={t} checked={selected.includes(t.id)} disabled={full && !selected.includes(t.id)} onToggle={toggle} />
+  const chip = (tag: Tag) => (
+    <TagChip key={tag.id} tag={tag} checked={selected.includes(tag.id)} disabled={full && !selected.includes(tag.id)} onToggle={toggle} />
   )
 
   return (
@@ -157,14 +161,14 @@ function ReviewForm({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-4">
         <DialogTitle className="pr-8 text-lg font-bold">{restaurant.name}</DialogTitle>
-        <DialogDescription className="mt-1 text-sm">맛만 생각해서 골라 주세요. 서비스·분위기는 아래 태그로 따로 남깁니다.</DialogDescription>
+        <DialogDescription className="mt-1 text-sm">{t("맛만 생각해서 골라 주세요. 서비스·분위기는 아래 태그로 따로 남깁니다.")}</DialogDescription>
 
         {/*
           점수 고르기가 곧 점수 읽는 법: 숫자와 뜻을 한 줄에 같이 보여 뜻을 읽고 고르게 한다 (점수 부풀리기를 막는 기준이 먼저 보이게).
           5→0 순서라 자주 쓰는 0~2점이 아래쪽, 폰에서 엄지가 닿는 쪽에 온다.
         */}
         <fieldset className="mt-5">
-          <legend className="text-[15px] font-semibold">맛 점수</legend>
+          <legend className="text-[15px] font-semibold">{t("맛 점수")}</legend>
           <div className="mt-2 grid gap-1.5">
             {[5, 4, 3, 2, 1, 0].map((s) => (
               <label key={s} className="relative">
@@ -185,21 +189,25 @@ function ReviewForm({
                   )}
                 >
                   <span className="w-4 shrink-0 text-xl font-bold tabular-nums">{s}</span>{" "}
-                  <span className="text-[15px]">{scoreLabel(s)}</span>
+                  <span className="text-[15px]">{tx(scoreLabel(s))}</span>
                 </span>
               </label>
             ))}
           </div>
           <p aria-live="polite" className="sr-only">
-            {score === null ? "" : `${score}점: ${scoreLabel(score)}`}
+            {score === null ? "" : t("{n}점: {label}", { n: score, label: tx(scoreLabel(score)) })}
           </p>
         </fieldset>
 
         {need ? (
           <fieldset className={cn("mt-3 rounded-xl border p-4", !reasonOk && "border-foreground/40")}>
-            <legend className="px-1 text-[15px] font-semibold">{score}점을 준 이유 (하나 이상)</legend>
+            <legend className="px-1 text-[15px] font-semibold">{t("{score}점을 준 이유 (하나 이상)", { score: score! })}</legend>
             <p className="text-sm text-muted-foreground">
-              {need === "negative" ? "어디가 아쉬웠는지 골라 주세요." : "무엇이 뛰어났는지 골라 주세요."} 고르면 저장할 수 있습니다.
+              {t(
+                need === "negative"
+                  ? "어디가 아쉬웠는지 골라 주세요. 고르면 저장할 수 있습니다."
+                  : "무엇이 뛰어났는지 골라 주세요. 고르면 저장할 수 있습니다.",
+              )}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">{reasonTags.map(chip)}</div>
           </fieldset>
@@ -207,46 +215,48 @@ function ReviewForm({
 
         <fieldset className="mt-5">
           <legend className="text-[15px] font-semibold">
-            맛 태그 <span className="font-normal text-muted-foreground">(최대 {MAX_TAGS}개, {selected.length}개 고름)</span>
+            {t("맛 태그")} <span className="font-normal text-muted-foreground">{t("(최대 {max}개, {n}개 고름)", { max: MAX_TAGS, n: selected.length })}</span>
           </legend>
-          <div className="mt-2 flex flex-wrap gap-2">{tags.taste.filter((t) => !reasonIds.has(t.id)).map(chip)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{tags.taste.filter((tag) => !reasonIds.has(tag.id)).map(chip)}</div>
         </fieldset>
 
         <Collapsible open={moreOpen} onOpenChange={setMoreOpen} className="mt-5 border-t pt-2">
           <CollapsibleTrigger className="flex h-11 w-full items-center justify-between rounded-md text-[15px] font-semibold hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            더 남기기 (선택)
+            {t("더 남기기 (선택)")}
             <ChevronDownIcon aria-hidden className={cn("size-5 transition-transform motion-reduce:transition-none", moreOpen && "rotate-180")} />
           </CollapsibleTrigger>
           {/* 접혀 있어도 입력값이 저장되게 늘 그려 두고 숨기기만 한다 */}
           <CollapsibleContent forceMount className="space-y-5 pt-2 pb-1 data-closed:hidden">
             <fieldset>
               <legend className="text-sm font-medium">
-                맛 말고 <span className="font-normal text-muted-foreground">(점수에 안 들어갑니다)</span>
+                {t("맛 말고")} <span className="font-normal text-muted-foreground">{t("(점수에 안 들어갑니다)")}</span>
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">{tags.other.map(chip)}</div>
             </fieldset>
 
             <OptionalRadios
               name="valueScore"
-              legend="가격 대비 (0~5)"
+              legend={t("가격 대비 (0~5)")}
               options={[0, 1, 2, 3, 4, 5].map((v) => ({ value: String(v), label: String(v) }))}
               defaultValue={myReview?.value_score === null || myReview?.value_score === undefined ? "" : String(myReview.value_score)}
-              hint={(v) => (v === "" ? `0 ${VALUE_LABELS[0]} ~ 5 ${VALUE_LABELS[5]}` : `${v}점: ${VALUE_LABELS[Number(v)]}`)}
+              hint={(v) =>
+                v === "" ? `0 ${t(VALUE_LABELS[0])} ~ 5 ${t(VALUE_LABELS[5])}` : t("{n}점: {label}", { n: Number(v), label: t(VALUE_LABELS[Number(v)]) })
+              }
             />
 
             <OptionalRadios
               name="revisitIntent"
-              legend="다시 갈 생각이 있나요?"
+              legend={t("다시 갈 생각이 있나요?")}
               options={[
-                { value: "yes", label: "예" },
-                { value: "no", label: "아니오" },
+                { value: "yes", label: t("예") },
+                { value: "no", label: t("아니오") },
               ]}
               defaultValue={myReview?.revisit_intent === true ? "yes" : myReview?.revisit_intent === false ? "no" : ""}
             />
 
             <div>
               <label htmlFor="comment" className="text-sm font-medium">
-                한 줄 코멘트
+                {t("한 줄 코멘트")}
               </label>
               <Textarea
                 id="comment"
@@ -255,7 +265,7 @@ function ReviewForm({
                 onChange={(e) => setComment(e.target.value)}
                 maxLength={COMMENT_MAX}
                 rows={2}
-                placeholder="예: 만두피가 얇고 속 간이 정확하다"
+                placeholder={t("예: 만두피가 얇고 속 간이 정확하다")}
                 className="mt-2 text-base"
               />
               <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">
@@ -273,7 +283,7 @@ function ReviewForm({
           </p>
         ) : null}
         <Button type="submit" size="cta" className="w-full" disabled={saving || score === null || !reasonOk}>
-          {saving ? "저장하는 중…" : myReview ? "평가 고치기" : "평가 저장하기"}
+          {t(saving ? "저장하는 중…" : myReview ? "평가 고치기" : "평가 저장하기")}
         </Button>
       </div>
     </form>
@@ -285,13 +295,14 @@ function ReviewForm({
  * 답을 보내지 못해도 시트는 닫는다 (평가는 이미 저장됐고, 이 질문은 선택이다).
  */
 function PairStep({ pair, saved, onDone }: { pair: PairQuestion; saved: string; onDone: () => void }) {
+  const { t } = useI18n()
   const [sending, startSending] = useTransition()
   const answer = (winner: "a" | "b" | null) =>
     startSending(async () => {
       await answerPair(pair.id, winner).catch(() => false)
       onDone()
     })
-  const choice = (winner: "a" | "b", name: string, when: string) => (
+  const choice = (winner: "a" | "b", name: string, when: Msg) => (
     <Button
       type="button"
       variant="outline"
@@ -299,7 +310,7 @@ function PairStep({ pair, saved, onDone }: { pair: PairQuestion; saved: string; 
       onClick={() => answer(winner)}
       className="h-auto min-h-14 w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left whitespace-normal"
     >
-      <span className="text-[13px] font-normal text-muted-foreground">{when}</span>
+      <span className="text-[13px] font-normal text-muted-foreground">{t(when)}</span>
       <span className="text-base font-semibold break-words">{name}</span>
     </Button>
   )
@@ -309,14 +320,14 @@ function PairStep({ pair, saved, onDone }: { pair: PairQuestion; saved: string; 
         <Check aria-hidden strokeWidth={2.4} className="size-4" />
         {saved}
       </p>
-      <p className="mt-0.5 text-sm text-muted-foreground">가게 점수는 {SCORE_SCHEDULE}에 새로 계산해요.</p>
-      <DialogTitle className="mt-6 text-lg font-bold">하나만 더요. 어디가 더 맛있었나요?</DialogTitle>
-      <DialogDescription className="mt-1 text-sm">같은 종류의 가게 두 곳이에요. 점수는 생각하지 말고 맛만 떠올려 골라 주세요.</DialogDescription>
+      <p className="mt-0.5 text-sm text-muted-foreground">{t("가게 점수는 {when}에 새로 계산해요.", { when: t(SCORE_SCHEDULE) })}</p>
+      <DialogTitle className="mt-6 text-lg font-bold">{t("하나만 더요. 어디가 더 맛있었나요?")}</DialogTitle>
+      <DialogDescription className="mt-1 text-sm">{t("같은 종류의 가게 두 곳이에요. 점수는 생각하지 말고 맛만 떠올려 골라 주세요.")}</DialogDescription>
       <div className="mt-5 grid gap-2">
         {choice("a", pair.a, "방금 평가한 곳")}
         {choice("b", pair.b, "전에 평가한 곳")}
         <Button type="button" variant="ghost" size="touch" disabled={sending} onClick={() => answer(null)} className="w-full">
-          건너뛰기
+          {t("건너뛰기")}
         </Button>
       </div>
     </div>
@@ -334,6 +345,7 @@ function TagChip({
   disabled: boolean
   onToggle: (id: number) => void
 }) {
+  const { tx } = useI18n()
   return (
     <label className={cn("relative", disabled && "opacity-50")}>
       <input
@@ -355,7 +367,7 @@ function TagChip({
         )}
       >
         <Check aria-hidden strokeWidth={2.4} className="mr-1 hidden size-4" />
-        {tag.label}
+        {tx(tag.label)}
       </span>
     </label>
   )
@@ -375,11 +387,12 @@ function OptionalRadios({
   hint?: (value: string) => string
 }) {
   const [value, setValue] = useState(defaultValue)
+  const { t } = useI18n()
   return (
     <fieldset>
       <legend className="text-sm font-medium">{legend}</legend>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {[...options, { value: "", label: "안 고름" }].map((o) => (
+        {[...options, { value: "", label: t("안 고름") }].map((o) => (
           <label key={o.value} className="relative">
             <input
               type="radio"

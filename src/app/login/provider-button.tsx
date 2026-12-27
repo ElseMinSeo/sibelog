@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { LOGIN_PROVIDERS, type LoginProvider } from "@/lib/auth-providers"
+import { useI18n } from "@/lib/i18n/client"
 import { cn } from "@/lib/utils"
 
 // 각 회사 로그인 버튼 안내(색, 로고, 문구)를 따른다. 로고는 그 회사의 실제 표식.
@@ -43,6 +44,7 @@ function Logo({ provider }: { provider: LoginProvider }) {
 
 // 누른 뒤 로그인 회사 화면으로 넘어가기까지 1~2초 걸린다. 그동안 폼의 버튼을 모두 막고, 누른 버튼에만 "넘어가는 중"을 적는다.
 export function ProviderButton({ provider }: { provider: LoginProvider }) {
+  const { t, tx } = useI18n()
   const label = LOGIN_PROVIDERS.find((p) => p.id === provider)!.label
   const { pending, data } = useFormStatus()
   const mine = pending && data?.get("provider") === provider
@@ -59,7 +61,7 @@ export function ProviderButton({ provider }: { provider: LoginProvider }) {
       )}
     >
       <Logo provider={provider} />
-      {mine ? `${COMPANY[provider]} 화면으로 넘어가는 중…` : label}
+      {mine ? t("{company} 화면으로 넘어가는 중…", { company: tx(COMPANY[provider]) }) : t(label)}
     </button>
   )
 }

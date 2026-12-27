@@ -1,3 +1,5 @@
+import type { Msg } from "@/lib/i18n/core"
+
 // 튜닝 숫자와 점수 문구는 여기 한 곳에만 둔다 (SPEC §14 "코드에 박지 말 것").
 // BAYES_C를 바꿨으면 운영자 화면에서 "점수 다시 계산"을 누르거나 다음 주간 계산을 기다린다.
 
@@ -35,7 +37,7 @@ export const SCORE_LABELS = [
   "일부러 찾아갈 만하다",
   "이 동네에서 이 음식은 여기다",
   "이것 하나 먹으러 멀리 갈 만하다",
-] as const
+] as const satisfies readonly Msg[]
 
 /** 가격 대비 0~5. 맛 점수와 같은 결로, 낸 돈에 비해 어땠는지만 말한다. */
 export const VALUE_LABELS = [
@@ -45,7 +47,7 @@ export const VALUE_LABELS = [
   "값에 비해 괜찮다",
   "이 값이면 싸다",
   "이 값에 이게 나오나 싶다",
-] as const
+] as const satisfies readonly Msg[]
 
 /** 가격대 1~5 (SPEC §5는 양끝만 정함. 가운데 세 칸은 초안). 1인 기준. */
 export const PRICE_BANDS = [
@@ -54,7 +56,7 @@ export const PRICE_BANDS = [
   { value: 3, label: "2~3만원대" },
   { value: 4, label: "4~9만원대" },
   { value: 5, label: "10만원 이상" },
-] as const
+] as const satisfies readonly { value: number; label: Msg }[]
 
 /** 영수증 인증: 영수증 날짜가 올린 날부터 이 날수 안이어야 자동으로 인증한다. 사용자와 정할 값 (docs/plans/2026-12-16-receipt.md). */
 export const RECEIPT_MAX_AGE_DAYS = 90
@@ -91,4 +93,4 @@ export const RECEIPT_REJECT_REASONS = [
   "글자를 읽을 수 없어요. 밝은 곳에서 다시 찍어 주세요.",
   "영수증 사진이 아니에요.",
   "이미 다른 평가에 쓴 영수증이에요.",
-] as const
+] as const satisfies readonly Msg[]

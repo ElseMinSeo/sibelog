@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { RECEIPT_MAX_AGE_DAYS, RECEIPT_MAX_BYTES, RECEIPT_REJECT_REASONS } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
+import { getI18n } from "@/lib/i18n/server"
 import { overLimit } from "@/lib/rate-limit"
 import { canAutoVerify, dedupeKey, imageType, nameOnReceipt, readReceipt, todayKst } from "@/lib/receipt"
 import { receiptFlags } from "@/lib/receipt-flags"
@@ -26,16 +27,16 @@ const DUPLICATE = RECEIPT_REJECT_REASONS[4]
  * 위조 의심 표시(receipt_flags)가 하나라도 걸리면 다 읽혀도 바로 인증하지 않는다. 올린 사람에게 이유는 알리지 않는다.
  */
 export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<ReceiptState> {
-  const userId = await getUserId()
-  if (!userId) return { ok: false, error: "로그인이 풀렸어요. 다시 로그인한 뒤 올려 주세요." }
+  const [userId, { t }] = await Promise.all([getUserId(), getI18n()])
+  if (!userId) return { ok: false, error: t("로그인이 풀렸어요. 다시 로그인한 뒤 올려 주세요.") }
   const restaurantId = Number(fd.get("restaurantId"))
-  if (!Number.isSafeInteger(restaurantId) || restaurantId <= 0) return { ok: false, error: "가게를 찾지 못했어요. 화면을 새로 고쳐 주세요." }
+  if (!Number.isSafeInteger(restaurantId) || restaurantId <= 0) return { ok: false, error: t("가게를 찾지 못했어요. 화면을 새로 고쳐 주세요.") }
   const file = fd.get("image")
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "영수증 사진을 골라 주세요." }
-  if (file.size > RECEIPT_MAX_BYTES) return { ok: false, error: "사진이 너무 커요. 3MB 이하로 올려 주세요." }
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: t("영수증 사진을 골라 주세요.") }
+  if (file.size > RECEIPT_MAX_BYTES) return { ok: false, error: t("사진이 너무 커요. 3MB 이하로 올려 주세요.") }
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = imageType(bytes)
-  if (!type) return { ok: false, error: "사진 파일(JPG, PNG, WebP)만 올릴 수 있어요." }
+  if (!type) return { ok: false, error: t("사진 파일(JPG, PNG, WebP)만 올릴 수 있어요.") }
 
   const admin = createAdminClient()
   const { data: review, error: reviewError } = await admin
@@ -46,13 +47,13 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
     .maybeSingle()
   if (reviewError) {
     console.error("uploadReceipt review", reviewError)
-    return { ok: false, error: FAILED }
+    return { ok: false, error: t(FAILED) }
   }
-  if (!review?.restaurants) return { ok: false, error: "이 가게에 남긴 평가가 없어요. 평가를 먼저 남겨 주세요." }
-  if (review.receipts.some((r) => r.status !== "rejected")) return { ok: false, error: "이 평가에는 이미 영수증을 올렸어요." }
+  if (!review?.restaurants) return { ok: false, error: t("이 가게에 남긴 평가가 없어요. 평가를 먼저 남겨 주세요.") }
+  if (review.receipts.some((r) => r.status !== "rejected")) return { ok: false, error: t("이 평가에는 이미 영수증을 올렸어요.") }
 
   const limited = await overLimit(admin, "receipt", userId)
-  if (limited) return { ok: false, error: limited }
+  if (limited) return { ok: false, error: t(limited) }
 
   const sha = createHash("sha256").update(bytes).digest("hex")
   const { count: sameImage, error: shaError } = await admin
@@ -61,9 +62,9 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
     .eq("image_sha256", sha)
   if (shaError) {
     console.error("uploadReceipt sha", shaError)
-    return { ok: false, error: FAILED }
+    return { ok: false, error: t(FAILED) }
   }
-  if (sameImage) return { ok: false, error: "이미 올린 적 있는 사진이에요. 영수증을 다시 찍어 올려 주세요." }
+  if (sameImage) return { ok: false, error: t("이미 올린 적 있는 사진이에요. 영수증을 다시 찍어 올려 주세요.") }
 
   // 올릴 때마다 다른 경로. 같은 사진을 동시에 두 번 보내면 늦은 쪽이 지우는 사진이 먼저 들어간 쪽 사진이 되지 않게
   const path = `${userId}/${review.id}-${sha.slice(0, 16)}-${randomUUID().slice(0, 8)}.${type.ext}`
@@ -71,7 +72,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   const upload = await admin.storage.from(RECEIPT_BUCKET).upload(path, bytes, { contentType: type.mime })
   if (upload.error) {
     console.error("uploadReceipt storage", upload.error)
-    return { ok: false, error: FAILED }
+    return { ok: false, error: t(FAILED) }
   }
   const { data: receipt, error: insertError } = await admin
     .from("receipts")
@@ -81,9 +82,9 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
   if (insertError) {
     await removeReceiptImages(admin, [path])
     // 같은 순간에 두 번 보낸 경우: 먼저 들어간 것이 남는다
-    if (insertError.code === "23505") return { ok: false, error: "이 평가에는 이미 영수증을 올렸어요." }
+    if (insertError.code === "23505") return { ok: false, error: t("이 평가에는 이미 영수증을 올렸어요.") }
     console.error("uploadReceipt insert", insertError)
-    return { ok: false, error: FAILED }
+    return { ok: false, error: t(FAILED) }
   }
 
   // 글자 읽기. 키가 없거나 못 읽으면 운영자 확인으로 남는다.
@@ -109,7 +110,7 @@ export async function uploadReceipt(_prev: ReceiptState, fd: FormData): Promise<
       return { ok: true, status: "pending" }
     }
     await removeReceiptImages(admin, [path])
-    return { ok: true, status: "rejected", reason: DUPLICATE }
+    return { ok: true, status: "rejected", reason: t(DUPLICATE) }
   }
   if (updateError) {
     console.error("uploadReceipt read", updateError)

@@ -1,3 +1,5 @@
+import type { Msg } from "@/lib/i18n/core"
+
 // 평가자 등급 설정 (docs/TIERS.md §13-5). 숫자는 Phase 1 데이터를 보고 바꿀 수 있게 여기 한 곳에만 둔다.
 // 가중치·시즌·T4·T5 값은 아직 쓰지 않아 넣지 않았다 (TIERS.md §13-5에 있다).
 
@@ -8,7 +10,7 @@
 export const TIERS_ENABLED = true
 
 /** 화면 이름. 임시 이름이다 (TIERS.md §15 "티어 화면 이름"). */
-export const TIER_NAMES: Record<number, string> = { 1: "입문", 2: "참여자", 3: "평가자", 4: "감별가", 5: "심사위원" }
+export const TIER_NAMES: Record<number, Msg> = { 1: "입문", 2: "참여자", 3: "평가자", 4: "감별가", 5: "심사위원" }
 
 /** 운영자 화면의 등급 기록 이유 (tier_history.reason) */
 export const TIER_REASON_LABELS: Record<string, string> = {
@@ -23,7 +25,7 @@ export const TIER_REASON_LABELS: Record<string, string> = {
 
 export type Reward = "mini_report" | "impact_alerts" | "taste_match" | "full_report"
 
-export const REWARD_NAMES: Record<Reward, string> = {
+export const REWARD_NAMES: Record<Reward, Msg> = {
   mini_report: "입맛 리포트",
   impact_alerts: "내 평가 영향",
   taste_match: "입맛 비슷한 평가자",

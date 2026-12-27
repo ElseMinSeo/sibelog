@@ -198,7 +198,24 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  html {
+  html,
+  [lang="ko"] {
     @apply font-sans;
+  }
+  /*
+   * 일본어·중국어: Pretendard에는 한자가 435자뿐이라 글자마다 모양이 섞인다. 기기에 있는 그 언어의 글꼴로 통일하고,
+   * 띄어쓰기가 없는 글이라 낱말이 아니라 글자에서 줄을 바꾼다. 안에 섞인 한국어(주소, 운영자 화면)는 lang="ko"로 원래대로.
+   */
+  html:lang(ja),
+  html:lang(zh) {
+    font-family: system-ui, sans-serif;
+    & body {
+      word-break: normal;
+      line-break: strict; /* 장음(ー)이나 작은 가나가 줄 첫머리에 오지 않게 */
+      letter-spacing: 0;
+    }
+  }
+  body [lang="ko"] {
+    word-break: keep-all;
   }
 }

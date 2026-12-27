@@ -1,3 +1,4 @@
+import type { Msg } from "@/lib/i18n/core"
 import type { createAdminClient } from "@/lib/supabase/admin"
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -15,7 +16,7 @@ export const LIMITS = {
   restaurant: { max: 10, minutes: 60, message: "한 시간에 가게를 10곳까지 등록할 수 있어요. 잠시 뒤 다시 등록해 주세요." },
   // 영수증: 글자 읽기가 건마다 돈이 들어 거절된 것도 센다
   receipt: { max: 10, minutes: 60, message: "한 시간에 영수증을 10장까지 올릴 수 있어요. 잠시 뒤 다시 올려 주세요." },
-} as const
+} as const satisfies Record<string, { max: number; minutes: number; message: Msg }>
 
 /** 한도를 넘었으면 보여 줄 문구, 아니면 null. 세지 못하면 막지 않는다 (쓰기 자체를 멈추지 않게). */
 export async function overLimit(
@@ -23,7 +24,7 @@ export async function overLimit(
   kind: keyof typeof LIMITS,
   userId: string,
   opts: { restaurantId?: number } = {},
-): Promise<string | null> {
+): Promise<Msg | null> {
   const limit = LIMITS[kind]
   const since = new Date(Date.now() - limit.minutes * 60_000).toISOString()
   let query

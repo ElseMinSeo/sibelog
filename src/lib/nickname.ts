@@ -1,3 +1,5 @@
+import type { Msg } from "@/lib/i18n/core"
+
 /** 닉네임 규칙. 서버 액션이 쓰고, 단위 테스트로 지킨다. */
 
 export const NICKNAME_DAYS = 30
@@ -6,7 +8,7 @@ const ALLOWED = /^[가-힣A-Za-z0-9_]+$/
 // 운영자로 보일 수 있는 말. 들어 있기만 해도 막는다.
 const RESERVED = ["운영자", "관리자", "시베로그", "admin"]
 
-export function checkNickname(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+export function checkNickname(raw: unknown): { ok: true; value: string } | { ok: false; error: Msg } {
   const value = String(raw ?? "").normalize("NFC").trim()
   if (value.length < 2 || value.length > 12) return { ok: false, error: "닉네임은 2~12자로 적어 주세요." }
   if (!ALLOWED.test(value)) return { ok: false, error: "한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어요." }

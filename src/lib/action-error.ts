@@ -1,7 +1,8 @@
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation"
 import { startTransition, type FormEvent } from "react"
+import type { Msg, T } from "@/lib/i18n/core"
 
-const STALE = "사이트가 새로 바뀌었어요. 화면을 새로 고친 뒤 다시 해 주세요."
+const STALE: Msg = "사이트가 새로 바뀌었어요. 화면을 새로 고친 뒤 다시 해 주세요."
 
 /**
  * 폼에서 서버 액션을 부른다. 연결이 끊기거나 서버가 넘어지면 에러 화면으로 넘어가 입력을 잃는 대신,
@@ -10,16 +11,17 @@ const STALE = "사이트가 새로 바뀌었어요. 화면을 새로 고친 뒤 
  * - failed: 서버가 오류를 돌려줌.
  * - 배포가 바뀌어 액션을 못 찾으면 새로 고쳐야만 풀리니 그렇게 알린다.
  */
-export async function orFailed<T>(
-  run: () => Promise<T>,
-  messages: { lost: string; failed: string },
-): Promise<T | { ok: false; error: string }> {
+export async function orFailed<R>(
+  t: T,
+  run: () => Promise<R>,
+  messages: { lost: Msg; failed: Msg },
+): Promise<R | { ok: false; error: string }> {
   try {
     return await run()
   } catch (e) {
     unstable_rethrow(e)
-    if (unstable_isUnrecognizedActionError(e)) return { ok: false, error: STALE }
-    return { ok: false, error: e instanceof TypeError ? messages.lost : messages.failed }
+    if (unstable_isUnrecognizedActionError(e)) return { ok: false, error: t(STALE) }
+    return { ok: false, error: t(e instanceof TypeError ? messages.lost : messages.failed) }
   }
 }
 

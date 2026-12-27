@@ -3,6 +3,7 @@
 import { ChevronLeft, Share } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { useI18n } from "@/lib/i18n/client"
 import { cameFromInsideApp } from "@/lib/nav-history"
 
 const button =
@@ -11,6 +12,7 @@ const button =
 /** 가게 상세 맨 위: 뒤로(사이트 안에서 왔으면 브라우저 뒤로, 아니면 홈)와 공유(폰 공유 창, 없으면 링크 복사). */
 export function DetailToolbar({ title, path }: { title: string; path: string }) {
   const router = useRouter()
+  const { t } = useI18n()
 
   function back() {
     if (cameFromInsideApp()) router.back()
@@ -35,9 +37,9 @@ export function DetailToolbar({ title, path }: { title: string; path: string }) 
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url)
-      toast.success("가게 링크를 복사했습니다")
+      toast.success(t("가게 링크를 복사했습니다"))
     } catch {
-      toast.error("링크를 복사하지 못했습니다. 주소창의 주소를 복사해 주세요.")
+      toast.error(t("링크를 복사하지 못했습니다. 주소창의 주소를 복사해 주세요."))
     }
   }
 
@@ -45,11 +47,11 @@ export function DetailToolbar({ title, path }: { title: string; path: string }) 
     <div className="-mx-2 mb-3 flex items-center justify-between">
       <button type="button" onClick={back} className={button}>
         <ChevronLeft aria-hidden className="size-5" />
-        뒤로
+        {t("뒤로")}
       </button>
       <button type="button" onClick={share} className={button}>
         <Share aria-hidden className="size-[18px]" />
-        공유
+        {t("공유")}
       </button>
     </div>
   )

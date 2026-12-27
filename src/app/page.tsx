@@ -10,11 +10,11 @@ import { ListSkeleton, LoadingPage, Skeleton } from "@/components/skeleton"
 import { SCORE_LABELS } from "@/config/rating"
 import { browseCounts, getCategories, homePicks } from "@/lib/data"
 import { exposureOf } from "@/lib/exposure"
+import { getI18n } from "@/lib/i18n/server"
 import { getTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 const BIG_REGIONS = 6
-const count = new Intl.NumberFormat("ko-KR")
 
 /**
  * 홈: 검색 포털 (2026-12-11). 검색 → 동네로 찾기 → 종류로 찾기 → 점수 높은 가게·첫 평가를 기다리는 가게.
@@ -64,21 +64,23 @@ function BrowseSkeleton() {
 }
 
 async function Browse() {
-  const theme = await getTheme()
+  const [theme, { t, tx, locale }] = await Promise.all([getTheme(), getI18n()])
   const [{ top, unrated }, counts, categories] = await Promise.all([homePicks(theme), browseCounts(), getCategories()])
   const total = counts.regions.reduce((sum, r) => sum + r.count, 0)
   // 밤·낮 테마별 노출 (사용자 요청 2026-12-16): "종류로 찾기"는 많이 → 빼기 순 (같으면 정해 둔 순서), 빼기도 남긴다
   const level = new Map(categories.filter((c) => c.parent_id === null).map((c) => [c.name, exposureOf(c, theme)]))
   const byExposure = [...counts.categories].sort((a, b) => (level.get(b.name) ?? 2) - (level.get(a.name) ?? 2))
   const featured = categories.filter((c) => c.parent_id === null && exposureOf(c, theme) === 3).map((c) => c.name)
-  const topNote = featured.length ? `${theme === "night" ? "밤" : "낮"}에는 ${withObject(featured.join("·"))} 더 많이 보여 줍니다` : null
+  // 한국어는 조사(을/를)까지 붙이고, 다른 언어는 그 언어의 쉼표로 잇는다
+  const names = locale === "ko" ? withObject(featured.join("·")) : featured.map(tx).join(locale === "ja" || locale === "zh" ? "、" : ", ")
+  const topNote = featured.length ? t(theme === "night" ? "밤에는 {names} 더 많이 보여 줍니다" : "낮에는 {names} 더 많이 보여 줍니다", { names }) : null
   const bigRegions = counts.regions.slice(0, BIG_REGIONS)
   const otherRegions = counts.regions.slice(BIG_REGIONS)
 
   return (
     <>
       <section aria-labelledby="regions-heading" className="mt-12 md:mt-16">
-        <SectionHead id="regions-heading" title="동네로 찾기" note={total ? `영업 중인 가게 ${count.format(total)}곳` : null} />
+        <SectionHead id="regions-heading" title={t("동네로 찾기")} note={total ? t("영업 중인 가게 {n}곳", { n: total }) : null} />
         {counts.regions.length ? (
           <>
             <RegionTiles items={bigRegions} />
@@ -90,9 +92,9 @@ async function Browse() {
           </>
         ) : (
           <p className="rounded-xl border border-dashed px-4 py-8 text-center text-[15px] text-muted-foreground">
-            아직 등록된 가게가 없습니다.{" "}
+            {t("아직 등록된 가게가 없습니다.")}{" "}
             <Link href="/add" className="font-medium text-foreground underline underline-offset-4">
-              가게 등록하기
+              {t("가게 등록하기")}
             </Link>
           </p>
         )}
@@ -100,37 +102,37 @@ async function Browse() {
 
       {counts.categories.length ? (
         <section aria-labelledby="categories-heading" className="mt-12 md:mt-16">
-          <SectionHead id="categories-heading" title="종류로 찾기" />
+          <SectionHead id="categories-heading" title={t("종류로 찾기")} />
           <CategoryTiles items={byExposure} />
         </section>
       ) : null}
 
-      <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
+      <div className="mt-12 grid grid-cols-1 gap-12 md:mt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
         <section aria-labelledby="top-heading">
-          <SectionHead id="top-heading" title="점수 높은 가게" note={topNote} />
+          <SectionHead id="top-heading" title={t("점수 높은 가게")} note={topNote} />
           {top.length ? (
             <RestaurantList items={top} />
           ) : (
             <p className="rounded-xl border border-dashed px-4 py-6 text-center text-[15px] text-muted-foreground">
-              아직 평가가 없습니다. 아는 가게를 찾아 첫 평가를 남겨 주세요.
+              {t("아직 평가가 없습니다. 아는 가게를 찾아 첫 평가를 남겨 주세요.")}
             </p>
           )}
         </section>
 
         <section aria-labelledby="unrated-heading">
-          <SectionHead id="unrated-heading" title="첫 평가를 기다리는 가게" />
+          <SectionHead id="unrated-heading" title={t("첫 평가를 기다리는 가게")} />
           {unrated.length ? (
             <RestaurantList items={unrated} score={false} />
           ) : (
-            <p className="text-[15px] text-muted-foreground">평가 없는 가게가 없습니다.</p>
+            <p className="text-[15px] text-muted-foreground">{t("평가 없는 가게가 없습니다.")}</p>
           )}
           <p className="mt-4 text-[15px]">
-            찾는 가게가 없나요?{" "}
+            {t("찾는 가게가 없나요?")}{" "}
             <Link
               href="/add"
               className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 transition-colors duration-150 hover:text-muted-foreground"
             >
-              가게 등록하기
+              {t("가게 등록하기")}
             </Link>
           </p>
         </section>
@@ -143,11 +145,12 @@ async function Browse() {
  * 넓은 화면의 첫 화면 오른쪽: 점수 0~5의 뜻을 정류장 행선지 판처럼. 점수 숫자만 강조색 (평가 화면의 문구와 같다).
  * 첫 화면에서 상자는 이것 하나다.
  */
-function ScoreScale() {
+async function ScoreScale() {
+  const { t } = await getI18n()
   return (
     <section aria-labelledby="scale-heading" className="hidden rounded-xl border bg-card px-5 pt-4 pb-2 lg:block">
       <h2 id="scale-heading" className="text-[15px] font-semibold">
-        점수 읽는 법
+        {t("점수 읽는 법")}
       </h2>
       <ScaleRows className="mt-2" />
     </section>
@@ -155,11 +158,12 @@ function ScoreScale() {
 }
 
 /** 폰·태블릿: 첫 화면을 밀어내지 않게 접어 두되, 접힌 줄에도 점수 0~5를 강조색으로 켜 둔다. */
-function ScoreScaleCompact() {
+async function ScoreScaleCompact() {
+  const { t } = await getI18n()
   return (
     <details className="group mt-4 rounded-xl border bg-card lg:hidden">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        <span className="text-[15px] font-semibold">점수 읽는 법</span>
+        <span className="text-[15px] font-semibold">{t("점수 읽는 법")}</span>
         <span className="text-lg font-bold text-score tabular-nums dark:[text-shadow:0_0_12px_color-mix(in_oklab,var(--score)_35%,transparent)]">
           0~5
         </span>
@@ -173,7 +177,8 @@ function ScoreScaleCompact() {
   )
 }
 
-function ScaleRows({ className }: { className?: string }) {
+async function ScaleRows({ className }: { className?: string }) {
+  const { t } = await getI18n()
   return (
     <dl className={cn("divide-y", className)}>
       {SCORE_LABELS.map((label, score) => ({ label, score }))
@@ -182,9 +187,9 @@ function ScaleRows({ className }: { className?: string }) {
           <div key={score} className="flex items-center gap-4 py-2.5">
             <dt className="w-5 shrink-0 text-2xl leading-none font-bold text-score tabular-nums dark:[text-shadow:0_0_14px_color-mix(in_oklab,var(--score)_40%,transparent)]">
               {score}
-              <span className="sr-only">점</span>
+              <span className="sr-only">{t("점")}</span>
             </dt>
-            <dd className="text-[15px] leading-snug">{label}</dd>
+            <dd className="text-[15px] leading-snug">{t(label)}</dd>
           </div>
         ))}
     </dl>

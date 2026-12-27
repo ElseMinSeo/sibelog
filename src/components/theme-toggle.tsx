@@ -4,6 +4,7 @@ import { Moon, Sun } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { THEME_COLOR, THEME_COOKIE, THEME_COOKIE_MAX_AGE, type Theme } from "@/config/theme"
+import { useI18n } from "@/lib/i18n/client"
 
 /**
  * 머리말의 밤/낮 바꾸기 버튼. 쿠키에 적고 <html class="dark"> 를 바로 바꾼다.
@@ -12,8 +13,9 @@ import { THEME_COLOR, THEME_COOKIE, THEME_COOKIE_MAX_AGE, type Theme } from "@/c
 export function ThemeToggle({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState(initial)
   const router = useRouter()
+  const { t } = useI18n()
   const next: Theme = theme === "night" ? "day" : "night"
-  const label = next === "day" ? "낮 테마로 바꾸기" : "밤 테마로 바꾸기"
+  const label = t(next === "day" ? "낮 테마로 바꾸기" : "밤 테마로 바꾸기")
 
   function toggle() {
     document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax`

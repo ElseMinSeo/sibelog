@@ -17,7 +17,7 @@ import { MergeForm } from "./merge-form"
 
 export const metadata: Metadata = { title: "운영자", robots: { index: false } }
 
-// 운영자 화면: 가게 합치기, 평가 숨기기, 신고 목록 (SPEC §8 "이 세 개면 충분")
+// 운영자 화면은 한국어만 있다 (다른 언어로 옮기지 않는다). 가게 합치기, 평가 숨기기, 신고 목록 (SPEC §8 "이 세 개면 충분")
 export default async function AdminPage() {
   await requireUserId("/admin")
   if (!(await isAdmin())) notFound() // 운영자 화면이 있다는 것도 알리지 않는다
@@ -72,7 +72,7 @@ export default async function AdminPage() {
   const restaurantById = new Map((reportedRestaurants.data ?? []).map((r) => [r.id, r]))
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-16">
+    <div lang="ko" className="mx-auto max-w-3xl px-4 pt-6 pb-16">
       <h1 className="text-2xl font-bold tracking-tight">운영자</h1>
 
       <section aria-labelledby="reports" className="mt-8">

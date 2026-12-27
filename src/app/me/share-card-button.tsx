@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/lib/i18n/client"
 
 const CARD_URL = "/me/taste-card"
 
@@ -11,6 +12,7 @@ const CARD_URL = "/me/taste-card"
  * 사파리는 누른 순간에 바로 공유 창을 열어야 해서, 카드 이미지를 화면이 열릴 때 미리 받아 둔다.
  */
 export function ShareCardButton() {
+  const { t, locale } = useI18n()
   const [file, setFile] = useState<File | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -23,13 +25,13 @@ export function ShareCardButton() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [locale]) // 언어를 바꾸면 그 언어의 카드로 다시 받는다
 
   function share() {
     if (!file) return
     if (navigator.canShare?.({ files: [file] })) {
-      navigator.share({ files: [file], title: "내 입맛 리포트" }).catch((e: unknown) => {
-        if (!(e instanceof DOMException && e.name === "AbortError")) toast.error("공유하지 못했어요. 다시 눌러 주세요.")
+      navigator.share({ files: [file], title: t("내 입맛 리포트") }).catch((e: unknown) => {
+        if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(t("공유하지 못했어요. 다시 눌러 주세요."))
       })
       return
     }
@@ -46,14 +48,14 @@ export function ShareCardButton() {
     return (
       <Button asChild variant="outline" size="touch">
         <a href={CARD_URL} target="_blank" rel="noopener">
-          카드 보기
+          {t("카드 보기")}
         </a>
       </Button>
     )
   }
   return (
     <Button type="button" variant="outline" size="touch" disabled={!file} onClick={share}>
-      {file ? "카드로 공유" : "카드 만드는 중…"}
+      {t(file ? "카드로 공유" : "카드 만드는 중…")}
     </Button>
   )
 }

@@ -4,7 +4,9 @@ import { DistributionBars } from "@/components/score"
 import { Button } from "@/components/ui/button"
 import { TIER_NAMES, TIERS_ENABLED } from "@/config/tiers"
 import { requireUserId } from "@/lib/auth"
-import { formatDate, scoreLabel } from "@/lib/rating/format"
+import type { Msg } from "@/lib/i18n/core"
+import { getI18n } from "@/lib/i18n/server"
+import { scoreLabel } from "@/lib/rating/format"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { loadMyTier } from "@/lib/tier-server"
@@ -13,18 +15,21 @@ import { signOut } from "../login/actions"
 import { DeleteAccountDialog, DeleteReviewDialog, NicknameDialog } from "./account-dialogs"
 import { Rewards, TierProgress } from "./tier-section"
 
-export const metadata: Metadata = { title: "내 평가", robots: { index: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t("내 평가"), robots: { index: false } }
+}
 
 // 가장 최근 영수증의 상태 (올리기는 가게 화면에서)
-const RECEIPT_STATUS: Record<string, string> = {
-  verified: " · 영수증 인증",
-  pending: " · 영수증 확인 중",
-  rejected: " · 영수증 인증 안 됨",
+const RECEIPT_STATUS: Record<string, Msg> = {
+  verified: "영수증 인증",
+  pending: "영수증 확인 중",
+  rejected: "영수증 인증 안 됨",
 }
 
 export default async function MePage() {
   const userId = await requireUserId("/me")
-  const supabase = await createClient()
+  const [supabase, { t, tx, date, nick, name }] = await Promise.all([createClient(), getI18n()])
   const [{ data: me }, { data: reviews, error }, tier] = await Promise.all([
     supabase.from("users").select("nickname").eq("id", userId).maybeSingle(),
     supabase
@@ -52,18 +57,18 @@ export default async function MePage() {
     <div className="mx-auto max-w-2xl px-4 pt-6 pb-16">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">내 평가</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t("내 평가")}</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[15px] text-muted-foreground">
             <span>
-              <span>{me?.nickname}</span>
-              {tier ? <span> · {TIER_NAMES[tier.tier]}</span> : null}
+              <span>{nick(me?.nickname ?? "")}</span>
+              {tier ? <span> · {t(TIER_NAMES[tier.tier])}</span> : null}
             </span>
             {me ? <NicknameDialog nickname={me.nickname} /> : null}
           </p>
         </div>
         <form action={signOut}>
           <Button type="submit" variant="outline" size="touch">
-            로그아웃
+            {t("로그아웃")}
           </Button>
         </form>
       </div>
@@ -74,24 +79,24 @@ export default async function MePage() {
         // 처음 온 사람: 빈 분포 막대와 "4~5점이 많다면" 안내는 뜻이 없으니, 무엇이 여기에 모이는지와 갈 곳 하나만 보인다
         <section aria-labelledby="my-empty" className="mt-8 border-t pt-6">
           <h2 id="my-empty" className="text-xl font-bold tracking-tight">
-            아직 남긴 평가가 없습니다
+            {t("아직 남긴 평가가 없습니다")}
           </h2>
           <p className="mt-1 text-[15px] text-muted-foreground">
-            가게 화면에서 평가를 남기면 여기에 모이고, 내 점수 분포도 함께 보입니다.
+            {t("가게 화면에서 평가를 남기면 여기에 모이고, 내 점수 분포도 함께 보입니다.")}
           </p>
           <Button asChild size="cta" className="mt-5 w-full sm:w-auto sm:px-8">
-            <Link href="/search">가게 찾기</Link>
+            <Link href="/search">{t("가게 찾기")}</Link>
           </Button>
         </section>
       ) : (
         <>
           <section aria-labelledby="my-dist" className="mt-6 rounded-xl border bg-card p-4">
             <h2 id="my-dist" className="text-[15px] font-semibold">
-              내 점수 분포 <span className="font-normal text-muted-foreground">({reviews.length}개)</span>
+              {t("내 점수 분포")} <span className="font-normal text-muted-foreground">{t("({n}개)", { n: reviews.length })}</span>
             </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">대부분의 가게는 0~2점입니다. 4~5점이 많다면 기준을 한번 돌아봐 주세요.</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t("대부분의 가게는 0~2점입니다. 4~5점이 많다면 기준을 한번 돌아봐 주세요.")}</p>
             <div className="mt-3">
-              <DistributionBars dist={dist} label="내 점수 분포" />
+              <DistributionBars dist={dist} label={t("내 점수 분포")} />
             </div>
           </section>
 
@@ -99,7 +104,7 @@ export default async function MePage() {
 
           <section aria-labelledby="my-list" className="mt-8 border-t pt-4">
             <h2 id="my-list" className="text-xl font-bold tracking-tight">
-              남긴 평가
+              {t("남긴 평가")}
             </h2>
             <ul className="mt-1 divide-y">
               {reviews.map((r) => (
@@ -107,7 +112,7 @@ export default async function MePage() {
                 <li key={r.id} className="flex gap-4 pt-4 pb-1">
                   <p className="w-11 shrink-0 text-xl leading-7 font-bold tabular-nums">
                     {r.taste_score}
-                    <span className="text-[15px] font-semibold">점</span>
+                    <span className="text-[15px] font-semibold">{t("점")}</span>
                   </p>
                   <div className="min-w-0 flex-1">
                     {r.restaurants ? (
@@ -115,21 +120,21 @@ export default async function MePage() {
                         href={restaurantPath(r.restaurants.slug)}
                         className="-my-2 inline-flex min-h-11 items-center text-[15px] leading-7 font-semibold underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                       >
-                        {r.restaurants.name}
+                        {name(r.restaurants.name)}
                       </Link>
                     ) : (
-                      <p className="text-[15px] leading-7 font-semibold text-muted-foreground">내려간 가게</p>
+                      <p className="text-[15px] leading-7 font-semibold text-muted-foreground">{t("내려간 가게")}</p>
                     )}
-                    <p className="text-sm text-muted-foreground">{scoreLabel(r.taste_score)}</p>
+                    <p className="text-sm text-muted-foreground">{tx(scoreLabel(r.taste_score))}</p>
                     {r.comment ? <p className="mt-1 text-[15px] break-words">{r.comment}</p> : null}
                     <div className="flex items-center justify-between gap-3">
                       <p className="py-3 text-[13px] text-muted-foreground">
-                        {formatDate(r.updated_at)}
-                        {RECEIPT_STATUS[r.receipts[0]?.status ?? ""] ?? ""}
-                        {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
+                        {date(r.updated_at)}
+                        {r.receipts[0] ? ` · ${t(RECEIPT_STATUS[r.receipts[0].status])}` : ""}
+                        {r.is_hidden ? ` · ${t("운영자가 목록에서 내린 평가")}` : ""}
                       </p>
                       {r.is_hidden ? null : (
-                        <DeleteReviewDialog reviewId={r.id} name={r.restaurants?.name ?? "내려간 가게"} score={r.taste_score} />
+                        <DeleteReviewDialog reviewId={r.id} name={r.restaurants ? name(r.restaurants.name) : t("내려간 가게")} score={r.taste_score} />
                       )}
                     </div>
                   </div>
@@ -143,9 +148,9 @@ export default async function MePage() {
       {/* 스토어 앱 심사는 앱 밖(웹)에서도 계정을 지울 수 있는 주소를 요구한다: /me#account */}
       <section id="account" aria-labelledby="my-account" className="mt-10 scroll-mt-20 border-t pt-6">
         <h2 id="my-account" className="text-xl font-bold tracking-tight">
-          계정
+          {t("계정")}
         </h2>
-        <p className="mt-1 text-[15px] text-muted-foreground">계정을 지우면 남긴 평가도 함께 지워집니다.</p>
+        <p className="mt-1 text-[15px] text-muted-foreground">{t("계정을 지우면 남긴 평가도 함께 지워집니다.")}</p>
         <div className="mt-4">
           <DeleteAccountDialog reviewCount={reviews.length} />
         </div>

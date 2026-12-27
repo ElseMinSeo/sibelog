@@ -3,6 +3,8 @@ import { cache } from "react"
 import { createClient } from "@/lib/supabase/server"
 import type { Theme } from "@/config/theme"
 import { exposureOf, pickByExposure } from "@/lib/exposure"
+import { categoriesNamed, koreanQuery, latinFilters } from "@/lib/i18n/query"
+import { getI18n } from "@/lib/i18n/server"
 import type { Tag, TagCount } from "@/lib/rating/tags"
 
 // 화면에서 읽는 데이터. 모두 사용자 권한(RLS)으로 읽는다. 쓰기는 각 actions.ts에서.
@@ -134,24 +136,31 @@ export const SEARCH_LIMIT = 50
 /** 검색: 한 번에 50곳, "더 보기"마다 50곳씩 (최대 40번, 2,000곳). */
 export const SEARCH_MAX_PAGES = 40
 
-export async function searchRestaurants(query: string, pages = 1) {
+export async function searchRestaurants(typed: string, pages = 1) {
+  const [{ locale, tx }, categories] = await Promise.all([getI18n(), getCategories()])
+  // 다른 언어 화면: 화면에 보인 영어 동네·분류 이름을 한국어로 되돌리고, 로마자 낱말은 한글 이름에서도 찾는다
+  const foreign = locale !== "ko"
+  const query = foreign
+    ? koreanQuery(typed, { categories, places: (await browseCounts()).regions.flatMap((r) => [r.name, r.district ?? r.name]), tx })
+    : typed
   // PostgREST 필터 문법에 쓰이는 글자(쉼표, 괄호, 별표 등)와 LIKE 와일드카드는 뺀다
   const words = query
     .replace(/[%_,()*\\:."'`]/g, " ")
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((w) => (foreign ? /[\p{L}\p{N}]/u.test(w) : w))
     .slice(0, 4)
   if (words.length === 0) return { rows: [], total: 0 }
 
-  const categories = await getCategories()
   const supabase = await createClient()
   let q = supabase.from("restaurant_list").select(LIST_COLUMNS, { count: "exact" })
   for (const w of words) {
     const catIds = categories.filter((c) => c.name.includes(w)).map((c) => c.id)
+    if (foreign) catIds.push(...categoriesNamed(w, categories, tx))
     const childIds = categories.filter((c) => c.parent_id !== null && catIds.includes(c.parent_id)).map((c) => c.id)
     const ids = [...catIds, ...childIds]
     const ors = [`name.ilike.%${w}%`, `address.ilike.%${w}%`]
     if (ids.length) ors.push(`category_id.in.(${ids.join(",")})`)
+    if (foreign) ors.push(...latinFilters(w, words.length))
     q = q.or(ors.join(","))
   }
   const { data, count, error } = await q

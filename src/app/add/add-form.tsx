@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { PRICE_BANDS } from "@/config/rating"
 import { orFailed } from "@/lib/action-error"
 import type { Category } from "@/lib/data"
+import { useI18n } from "@/lib/i18n/client"
 import { cn } from "@/lib/utils"
 import { restaurantPath } from "@/lib/url"
 import { addRestaurant, type AddState } from "./actions"
@@ -16,11 +17,12 @@ type FormState = (Exclude<AddState, null> & { values: Values }) | null
 type Values = Partial<Record<"franchise" | "name" | "branchName" | "address" | "categoryId" | "priceBand", string>>
 
 export function AddForm({ groups }: { groups: Group[] }) {
+  const { t, tx } = useI18n()
   // React는 액션이 끝나면 폼을 비운다. 고칠 때 다시 적지 않도록 보낸 값을 상태에 남겨 기본값으로 쓴다.
   const [state, formAction, pending] = useActionState<FormState, FormData>(async (_prev, fd) => {
     const values = Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)])) as Values
     // 성공하면 새 가게 화면으로 이동한다
-    const result = await orFailed(() => addRestaurant(null, fd), {
+    const result = await orFailed(t, () => addRestaurant(null, fd), {
       lost: "연결이 끊겨 등록됐는지 확인하지 못했어요. 다시 누르면 같은 가게가 이미 있는지부터 확인합니다.",
       failed: "등록하지 못했어요. 잠시 뒤 다시 등록해 주세요.",
     })
@@ -49,10 +51,10 @@ export function AddForm({ groups }: { groups: Group[] }) {
     <form action={formAction} className="mt-6 space-y-5" noValidate>
       <Choices
         name="franchise"
-        legend="프랜차이즈 가게인가요?"
+        legend={t("프랜차이즈 가게인가요?")}
         options={[
-          { value: "no", label: "아니요" },
-          { value: "yes", label: "예, 지점이에요" },
+          { value: "no", label: t("아니요") },
+          { value: "yes", label: t("예, 지점이에요") },
         ]}
         defaultValue={last.franchise}
         onChange={setFranchise}
@@ -62,8 +64,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
 
       <Field
         id="name"
-        label={franchise === "yes" ? "브랜드 이름" : "가게 이름"}
-        hint={franchise === "yes" ? "지점은 빼고 적어 주세요." : undefined}
+        label={t(franchise === "yes" ? "브랜드 이름" : "가게 이름")}
+        hint={franchise === "yes" ? t("지점은 빼고 적어 주세요.") : undefined}
         error={fieldError("name")}
       >
         <Input
@@ -74,7 +76,7 @@ export function AddForm({ groups }: { groups: Group[] }) {
           autoComplete="off"
           defaultValue={last.name}
           key={`name-${last.name}`}
-          placeholder={franchise === "yes" ? "예: 교촌치킨" : "예: 연희동 손만두"}
+          placeholder={t(franchise === "yes" ? "예: 교촌치킨" : "예: 연희동 손만두")}
           aria-invalid={Boolean(fieldError("name")) || undefined}
           aria-describedby={fieldError("name") ? "name-error" : undefined}
           className="h-12 text-base"
@@ -82,7 +84,7 @@ export function AddForm({ groups }: { groups: Group[] }) {
       </Field>
 
       {franchise === "yes" ? (
-        <Field id="branchName" label="지점 이름" hint="평가는 이 지점만 따로 받습니다." error={fieldError("branchName")}>
+        <Field id="branchName" label={t("지점 이름")} hint={t("평가는 이 지점만 따로 받습니다.")} error={fieldError("branchName")}>
           <Input
             id="branchName"
             name="branchName"
@@ -91,7 +93,7 @@ export function AddForm({ groups }: { groups: Group[] }) {
             autoComplete="off"
             defaultValue={last.branchName}
             key={`branchName-${last.branchName}`}
-            placeholder="예: 망원점"
+            placeholder={t("예: 망원점")}
             aria-invalid={Boolean(fieldError("branchName")) || undefined}
             aria-describedby={fieldError("branchName") ? "branchName-error" : undefined}
             className="h-12 text-base"
@@ -101,8 +103,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
 
       <Field
         id="address"
-        label="주소"
-        hint="시·군·구부터 적어 주세요. 도로명이면 뒤에 (동 이름)을 붙이면 좋습니다."
+        label={t("주소")}
+        hint={t("시·군·구부터 적어 주세요. 도로명이면 뒤에 (동 이름)을 붙이면 좋습니다.")}
         error={fieldError("address")}
       >
         <Input
@@ -113,14 +115,14 @@ export function AddForm({ groups }: { groups: Group[] }) {
           autoComplete="off"
           defaultValue={last.address}
           key={`address-${last.address}`}
-          placeholder="예: 서울 서대문구 연희동 1-1"
+          placeholder={t("예: 서울 서대문구 연희동 1-1")}
           aria-invalid={Boolean(fieldError("address")) || undefined}
           aria-describedby={fieldError("address") ? "address-error" : undefined}
           className="h-12 text-base"
         />
       </Field>
 
-      <Field id="categoryId" label="음식 분류" error={fieldError("categoryId")}>
+      <Field id="categoryId" label={t("음식 분류")} error={fieldError("categoryId")}>
         <select
           id="categoryId"
           name="categoryId"
@@ -132,16 +134,16 @@ export function AddForm({ groups }: { groups: Group[] }) {
           className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
         >
           <option value="" disabled>
-            골라 주세요
+            {t("골라 주세요")}
           </option>
           {groups.map((g) => (
-            <optgroup key={g.top.id} label={g.top.name}>
+            <optgroup key={g.top.id} label={tx(g.top.name)}>
               {g.children.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {tx(c.name)}
                 </option>
               ))}
-              <option value={g.top.id}>{g.top.name} 기타</option>
+              <option value={g.top.id}>{t("{name} 기타", { name: tx(g.top.name) })}</option>
             </optgroup>
           ))}
         </select>
@@ -149,8 +151,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
 
       <Choices
         name="priceBand"
-        legend="1인 가격대"
-        options={PRICE_BANDS.map((b) => ({ value: String(b.value), label: b.label }))}
+        legend={t("1인 가격대")}
+        options={PRICE_BANDS.map((b) => ({ value: String(b.value), label: t(b.label) }))}
         defaultValue={last.priceBand}
         error={fieldError("priceBand")}
         className="grid-cols-2 sm:grid-cols-3"
@@ -164,8 +166,8 @@ export function AddForm({ groups }: { groups: Group[] }) {
 
       {duplicates ? (
         <div role="alert" className="rounded-xl border border-foreground/30 p-4">
-          <p className="text-[15px] font-semibold">같은 동네에 비슷한 이름의 가게가 있습니다</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">같은 가게라면 새로 등록하지 말고 그 가게에 평가를 남겨 주세요.</p>
+          <p className="text-[15px] font-semibold">{t("같은 동네에 비슷한 이름의 가게가 있습니다")}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{t("같은 가게라면 새로 등록하지 말고 그 가게에 평가를 남겨 주세요.")}</p>
           <ul className="mt-3 space-y-1">
             {duplicates.map((d) => (
               <li key={d.id}>
@@ -188,13 +190,13 @@ export function AddForm({ groups }: { groups: Group[] }) {
             name="force"
             value="1"
           >
-            다른 가게예요. 그래도 등록하기
+            {t("다른 가게예요. 그래도 등록하기")}
           </Button>
         </div>
       ) : null}
 
       <Button type="submit" size="cta" className="w-full" disabled={pending}>
-        {pending ? "확인하는 중…" : "가게 등록하기"}
+        {t(pending ? "확인하는 중…" : "가게 등록하기")}
       </Button>
     </form>
   )

@@ -4,10 +4,10 @@ import { ImageResponse } from "next/og"
 import { SITE_NAME } from "@/config/site"
 import { REWARD_NAMES, TIER_NAMES, TIERS_ENABLED } from "@/config/tiers"
 import { getUserId } from "@/lib/auth"
+import { getLocale, i18nFor } from "@/lib/i18n/server"
 import { distributionRows } from "@/lib/rating/format"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { loadReport } from "@/lib/tier-server"
-import { saltinessShort } from "@/lib/tiers"
 
 // 입맛 리포트 공유 카드 (TIERS.md §5-3). 인스타 피드 4:5. 본인만 받는다.
 // 글꼴 파일은 next.config.ts의 outputFileTracingIncludes로 배포에 함께 싣는다.
@@ -47,34 +47,37 @@ export async function GET() {
   for (const r of reviews.data) dist[r.taste_score] += 1
   const rows = distributionRows(dist)
   const max = Math.max(1, ...rows.map((r) => r.count))
-  const salt = report.saltiness === null ? null : saltinessShort(report.saltiness)
+  const locale = await getLocale()
+  // 카드 글꼴(Pretendard)에 일본어·중국어 글자가 모자라 두 언어는 영어로 그린다
+  const { t, tx, nick, dec } = i18nFor(locale === "ja" || locale === "zh" ? "en" : locale)
+  const salt = report.saltiness === null ? null : Math.abs(report.saltiness).toFixed(1)
 
   return new ImageResponse(
     (
       <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: 88, background: C.bg, color: C.fg }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 34 }}>
-          <span style={{ fontWeight: 700 }}>{SITE_NAME}</span>
-          <span style={{ color: C.muted }}>{REWARD_NAMES.mini_report}</span>
+          <span style={{ fontWeight: 700 }}>{t(SITE_NAME)}</span>
+          <span style={{ color: C.muted }}>{t(REWARD_NAMES.mini_report)}</span>
         </div>
         <div style={{ display: "flex", marginTop: 96, fontSize: 40, color: C.muted }}>
-          {me.data.nickname}
-          {me.data.tier >= 2 ? ` · ${TIER_NAMES[me.data.tier]}` : ""}
+          {nick(me.data.nickname)}
+          {me.data.tier >= 2 ? ` · ${t(TIER_NAMES[me.data.tier])}` : ""}
         </div>
         {salt === null ? (
-          <div style={{ display: "flex", marginTop: 24, fontSize: 64, fontWeight: 700, lineHeight: 1.25 }}>아직 견줄 가게가 없어요</div>
-        ) : salt === "거의 같게" ? (
-          <div style={{ display: "flex", marginTop: 24, fontSize: 80, fontWeight: 700, lineHeight: 1.2 }}>다른 사람과 거의 같게 줘요</div>
+          <div style={{ display: "flex", marginTop: 24, fontSize: 64, fontWeight: 700, lineHeight: 1.25 }}>{t("아직 견줄 가게가 없어요")}</div>
+        ) : salt === "0.0" ? (
+          <div style={{ display: "flex", marginTop: 24, fontSize: 80, fontWeight: 700, lineHeight: 1.2 }}>{t("다른 사람과 거의 같게 줘요")}</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", marginTop: 24, lineHeight: 1.15 }}>
-            <span style={{ fontSize: 48, color: C.muted }}>다른 사람보다 평균</span>
-            <span style={{ fontSize: 112, fontWeight: 700 }}>{salt} 줘요</span>
+            <span style={{ fontSize: 48, color: C.muted }}>{t("다른 사람보다 평균")}</span>
+            <span style={{ fontSize: 112, fontWeight: 700 }}>{t(report.saltiness! < 0 ? "{v}점 짜게 줘요" : "{v}점 후하게 줘요", { v: dec(salt) })}</span>
           </div>
         )}
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: 80, gap: 18 }}>
           {rows.map((r) => (
             <div key={r.score} style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 32, color: C.muted }}>
-              <span style={{ width: 64, textAlign: "right" }}>{r.score}점</span>
+              <span style={{ width: 64, textAlign: "right" }}>{t("{n}점", { n: r.score })}</span>
               <div style={{ display: "flex", flex: 1, height: 28, background: C.border }}>
                 <div style={{ width: `${(r.count / max) * 100}%`, height: "100%", background: C.score }} />
               </div>
@@ -85,16 +88,16 @@ export async function GET() {
 
         {report.topTags.length ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 64 }}>
-            {report.topTags.map((t) => (
-              <span key={t} style={{ display: "flex", padding: "12px 24px", fontSize: 32, border: `2px solid ${C.border}`, background: C.card }}>
-                {t}
+            {report.topTags.map((tag) => (
+              <span key={tag} style={{ display: "flex", padding: "12px 24px", fontSize: 32, border: `2px solid ${C.border}`, background: C.card }}>
+                {tx(tag)}
               </span>
             ))}
           </div>
         ) : null}
 
         <div style={{ display: "flex", marginTop: "auto", fontSize: 28, color: C.muted }}>
-          맛 하나만 0~5점으로 매기는 식당 평가 · {SITE_NAME}
+          {t("맛 하나만 0~5점으로 매기는 식당 평가")} · {t(SITE_NAME)}
         </div>
       </div>
     ),

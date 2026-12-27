@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { ScoreCell } from "@/components/score"
 import type { RestaurantListItem } from "@/lib/data"
+import { getI18n } from "@/lib/i18n/server"
 import { priceBandLabel } from "@/lib/rating/format"
 import { restaurantPath } from "@/lib/url"
 
@@ -10,7 +11,8 @@ import { restaurantPath } from "@/lib/url"
  * 순위 번호는 달지 않는다: 평가 몇 개짜리 점수를 순위표처럼 읽게 해 쏠림을 부른다 (PRODUCT.md).
  * score=false: 모두 평가가 없는 목록 (첫 평가를 기다리는 가게)이라 점수 칸 대신 화살표.
  */
-export function RestaurantList({ items, score = true }: { items: RestaurantListItem[]; score?: boolean }) {
+export async function RestaurantList({ items, score = true }: { items: RestaurantListItem[]; score?: boolean }) {
+  const { t, tx, name, place } = await getI18n()
   return (
     <ul className="divide-y rounded-xl border bg-card">
       {items.map((r) => (
@@ -22,13 +24,13 @@ export function RestaurantList({ items, score = true }: { items: RestaurantListI
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">
-                <span className="underline-draw">{r.name}</span>
+                <span className="underline-draw">{name(r.name ?? "")}</span>
                 {r.business_status === "closed" ? (
-                  <span className="ml-1.5 border px-1.5 py-px align-[2px] text-[13px] font-medium text-muted-foreground">폐업</span>
+                  <span className="ml-1.5 border px-1.5 py-px align-[2px] text-[13px] font-medium text-muted-foreground">{t("폐업")}</span>
                 ) : null}
               </span>
               <span className="block truncate text-[13px] text-muted-foreground">
-                {[r.category_name, priceBandLabel(r.price_band), r.region].filter(Boolean).join(" · ")}
+                {[tx(r.category_name ?? ""), tx(priceBandLabel(r.price_band)), place(r.region ?? "")].filter(Boolean).join(" · ")}
               </span>
             </span>
             {score ? (

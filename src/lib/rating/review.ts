@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { COMMENT_MAX, MAX_TAGS, MIN_DWELL_MS } from "@/config/rating"
+import type { Msg } from "@/lib/i18n/core"
 
 export type Polarity = "positive" | "negative" | "neutral"
 
@@ -43,13 +44,15 @@ const optionalScore = z
   .optional()
   .transform((v) => (v === "" || v === undefined ? null : v))
 
+const PICK_SCORE: Msg = "맛 점수를 골라 주세요"
+
 const reviewFormSchema = z.object({
   restaurantId: z.coerce.number().int().positive(),
   tasteScore: z.coerce
-    .number({ error: "맛 점수를 골라 주세요" })
-    .int("맛 점수를 골라 주세요")
-    .min(0, "맛 점수를 골라 주세요")
-    .max(5, "맛 점수를 골라 주세요"),
+    .number({ error: PICK_SCORE })
+    .int(PICK_SCORE)
+    .min(0, PICK_SCORE)
+    .max(5, PICK_SCORE),
   valueScore: optionalScore,
   revisitIntent: z
     .enum(["yes", "no", ""])
@@ -59,11 +62,11 @@ const reviewFormSchema = z.object({
     .string()
     .optional()
     .transform((v) => v?.trim() || null)
-    .refine((v) => v === null || v.length <= COMMENT_MAX, `한 줄 코멘트는 ${COMMENT_MAX}자까지 쓸 수 있어요`),
+    .refine((v) => v === null || v.length <= COMMENT_MAX, `한 줄 코멘트는 ${COMMENT_MAX}자까지 쓸 수 있어요` as const satisfies Msg),
   tagIds: z
     .array(z.coerce.number().int().positive())
     .transform((ids) => [...new Set(ids)])
-    .refine((ids) => ids.length <= MAX_TAGS, `태그는 ${MAX_TAGS}개까지 고를 수 있어요`),
+    .refine((ids) => ids.length <= MAX_TAGS, `태그는 ${MAX_TAGS}개까지 고를 수 있어요` as const satisfies Msg),
 })
 
 export type ReviewForm = z.output<typeof reviewFormSchema>

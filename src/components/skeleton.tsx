@@ -1,3 +1,6 @@
+"use client"
+
+import { useI18n } from "@/lib/i18n/client"
 import { cn } from "@/lib/utils"
 
 /** 불러오는 동안 자리를 잡아 두는 회색 면. 움직임 줄이기 설정이면 깜빡이지 않는다. */
@@ -7,9 +10,10 @@ export function Skeleton({ className }: { className?: string }) {
 
 /** 페이지 전체를 불러오는 중. 화면 읽기 프로그램에는 한 번만 알린다. */
 export function LoadingPage({ children, className }: { children: React.ReactNode; className?: string }) {
+  const { t } = useI18n()
   return (
     <div role="status" aria-busy className={className}>
-      <span className="sr-only">불러오는 중…</span>
+      <span className="sr-only">{t("불러오는 중…")}</span>
       {children}
     </div>
   )

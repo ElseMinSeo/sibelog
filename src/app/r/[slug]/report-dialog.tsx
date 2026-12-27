@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
+import { useI18n } from "@/lib/i18n/client"
 import { report, type ReportState } from "./actions"
 
 const triggerClass =
@@ -68,13 +69,14 @@ function ReportForm({
   title: string
   onSent: () => void
 }) {
+  const { t } = useI18n()
   const [state, formAction, sending] = useActionState<ReportState, FormData>(async (prev, fd) => {
-    const result = await orFailed(() => report(prev, fd), {
+    const result = await orFailed(t, () => report(prev, fd), {
       lost: "연결이 끊겨 보냈는지 확인하지 못했어요. 연결을 확인하고 다시 보내 주세요.",
       failed: "보내지 못했어요. 잠시 뒤 다시 보내 주세요.",
     })
     if (result?.ok) {
-      toast.success("보냈어요. 운영자가 확인합니다.")
+      toast.success(t("보냈어요. 운영자가 확인합니다."))
       onSent()
     }
     return result
@@ -84,12 +86,12 @@ function ReportForm({
     <form onSubmit={submitKeepingInput(formAction)} className="grid gap-4">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>무엇이 틀렸거나 문제인지 적어 주세요. 운영자만 봅니다.</DialogDescription>
+        <DialogDescription>{t("무엇이 틀렸거나 문제인지 적어 주세요. 운영자만 봅니다.")}</DialogDescription>
       </DialogHeader>
       <input type="hidden" name="targetType" value={targetType} />
       <input type="hidden" name="targetId" value={targetId} />
       <label htmlFor={`reason-${targetType}-${targetId}`} className="sr-only">
-        내용
+        {t("내용")}
       </label>
       <Textarea
         id={`reason-${targetType}-${targetId}`}
@@ -98,7 +100,7 @@ function ReportForm({
         maxLength={500}
         rows={4}
         className="text-base"
-        placeholder={targetType === "restaurant" ? "예: 폐업했어요 / 주소가 바뀌었어요" : "예: 가게와 상관없는 광고예요"}
+        placeholder={t(targetType === "restaurant" ? "예: 폐업했어요 / 주소가 바뀌었어요" : "예: 가게와 상관없는 광고예요")}
       />
       {state && !state.ok ? (
         <p role="alert" className="text-sm font-medium text-destructive">
@@ -107,7 +109,7 @@ function ReportForm({
       ) : null}
       <DialogFooter>
         <Button type="submit" size="touch" disabled={sending}>
-          {sending ? "보내는 중…" : "보내기"}
+          {t(sending ? "보내는 중…" : "보내기")}
         </Button>
       </DialogFooter>
     </form>
