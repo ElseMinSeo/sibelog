@@ -4,7 +4,8 @@ import { BAYES_C } from "@/config/rating"
 import { getUserId } from "@/lib/auth"
 import { checkNickname, NICKNAME_DAYS, nextNicknameChange } from "@/lib/nickname"
 import { formatDate } from "@/lib/rating/format"
-import { removeUserReceiptImages } from "@/lib/receipt-store"
+import { LIMITS } from "@/lib/rate-limit"
+import { removeReceiptImages, removeUserReceiptImages } from "@/lib/receipt-store"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -35,6 +36,53 @@ export async function changeNickname(_prev: AccountState, fd: FormData): Promise
     if (error.code === "23505") return { ok: false, error: "이미 누가 쓰는 닉네임이에요. 다른 이름을 골라 주세요." }
     console.error("changeNickname", error)
     return { ok: false, error: "바꾸지 못했어요. 잠시 뒤 다시 해 주세요." }
+  }
+  return { ok: true }
+}
+
+/**
+ * 내 평가 하나 지우기. 되돌릴 수 없다. 가게 점수에서는 다음 주간 계산 때 빠진다 (계정 지우기와 같다).
+ * - 운영자가 내린 평가는 지우지 못한다: 지우고 다시 쓰면 내린 것이 풀리기 때문. 계정을 지우면 함께 지워진다.
+ * - 영수증을 올린 지 한 시간이 안 됐으면 기다리게 한다: 지우면 영수증 기록도 사라져 시간당 한도(글자 읽기 비용)를 피할 수 있기 때문.
+ */
+export async function deleteReview(_prev: AccountState, fd: FormData): Promise<AccountState> {
+  const userId = await getUserId()
+  if (!userId) return { ok: false, error: "로그인이 풀렸어요. 다시 로그인한 뒤 지워 주세요." }
+  const FAILED = { ok: false, error: "지우지 못했어요. 잠시 뒤 다시 해 주세요." } as const
+  const id = Number(fd.get("reviewId"))
+  if (!Number.isSafeInteger(id) || id <= 0) return FAILED
+
+  const admin = createAdminClient()
+  const { data: review, error: readError } = await admin
+    .from("reviews")
+    .select("is_hidden, receipts(image_path, created_at)")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle()
+  if (readError) {
+    console.error("deleteReview read", readError)
+    return FAILED
+  }
+  if (!review) return { ok: true } // 이미 지웠다 (두 번 누름)
+  if (review.is_hidden) return { ok: false, error: "운영자가 목록에서 내린 평가는 지울 수 없어요." }
+  const since = Date.now() - LIMITS.receipt.minutes * 60_000
+  if (review.receipts.some((r) => Date.parse(r.created_at) > since)) {
+    return { ok: false, error: "영수증을 올린 지 한 시간이 지나야 지울 수 있어요. 잠시 뒤 다시 해 주세요." }
+  }
+
+  // 태그·영수증 기록·짝 비교는 DB가 함께 지운다 (on delete cascade). 사이에 운영자가 내렸으면 지우지 않는다
+  const { error } = await admin.from("reviews").delete().eq("id", id).eq("user_id", userId).eq("is_hidden", false)
+  if (error) {
+    console.error("deleteReview", error)
+    return FAILED
+  }
+  await removeReceiptImages(admin, review.receipts.flatMap((r) => r.image_path ?? []))
+  // shortcut: 지우기와 개수 고치기가 두 단계다. 여기서 실패해도 다음에 평가를 저장할 때 다시 센다
+  const { count, error: countError } = await admin.from("reviews").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("is_valid", true)
+  if (countError) console.error("deleteReview count", countError)
+  else {
+    const { error: updateError } = await admin.from("users").update({ valid_review_count: count ?? 0 }).eq("id", userId)
+    if (updateError) console.error("deleteReview count update", updateError)
   }
   return { ok: true }
 }

@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server"
 import { loadMyTier } from "@/lib/tier-server"
 import { restaurantPath } from "@/lib/url"
 import { signOut } from "../login/actions"
-import { DeleteAccountDialog, NicknameDialog } from "./account-dialogs"
+import { DeleteAccountDialog, DeleteReviewDialog, NicknameDialog } from "./account-dialogs"
 import { Rewards, TierProgress } from "./tier-section"
 
 export const metadata: Metadata = { title: "내 평가", robots: { index: false } }
@@ -104,7 +104,7 @@ export default async function MePage() {
             <ul className="mt-1 divide-y">
               {reviews.map((r) => (
                 // 가게 화면의 평가 목록과 같은 꼴: 왼쪽 점수 칸, 오른쪽에 가게·뜻·코멘트·날짜
-                <li key={r.id} className="flex gap-4 py-4">
+                <li key={r.id} className="flex gap-4 pt-4 pb-1">
                   <p className="w-11 shrink-0 text-xl leading-7 font-bold tabular-nums">
                     {r.taste_score}
                     <span className="text-[15px] font-semibold">점</span>
@@ -122,11 +122,16 @@ export default async function MePage() {
                     )}
                     <p className="text-sm text-muted-foreground">{scoreLabel(r.taste_score)}</p>
                     {r.comment ? <p className="mt-1 text-[15px] break-words">{r.comment}</p> : null}
-                    <p className="mt-1 text-[13px] text-muted-foreground">
-                      {formatDate(r.updated_at)}
-                      {RECEIPT_STATUS[r.receipts[0]?.status ?? ""] ?? ""}
-                      {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
-                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="py-3 text-[13px] text-muted-foreground">
+                        {formatDate(r.updated_at)}
+                        {RECEIPT_STATUS[r.receipts[0]?.status ?? ""] ?? ""}
+                        {r.is_hidden ? " · 운영자가 목록에서 내린 평가" : ""}
+                      </p>
+                      {r.is_hidden ? null : (
+                        <DeleteReviewDialog reviewId={r.id} name={r.restaurants?.name ?? "내려간 가게"} score={r.taste_score} />
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}

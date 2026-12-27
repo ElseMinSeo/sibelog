@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { SCORE_SCHEDULE } from "@/config/rating"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
-import { changeNickname, deleteAccount, type AccountState } from "./actions"
+import { changeNickname, deleteAccount, deleteReview, type AccountState } from "./actions"
 
 const textTrigger =
   "-mx-2 inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -82,6 +82,62 @@ function NicknameForm({ nickname, onDone }: { nickname: string; onDone: () => vo
         </Button>
       </DialogFooter>
     </form>
+  )
+}
+
+/** 평가 하나 지우기. 어느 가게의 몇 점인지 보여 주고 한 번 더 묻는다. */
+export function DeleteReviewDialog({ reviewId, name, score }: { reviewId: number; name: string; score: number }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [state, formAction, sending] = useActionState<AccountState, FormData>(async (prev, fd) => {
+    const result = await orFailed(() => deleteReview(prev, fd), {
+      lost: "연결이 끊겨 지워졌는지 확인하지 못했어요. 화면을 새로 고쳐 확인해 주세요.",
+      failed: "지우지 못했어요. 잠시 뒤 다시 해 주세요.",
+    })
+    if (result?.ok) {
+      toast.success("평가를 지웠어요.")
+      setOpen(false)
+      router.refresh()
+    }
+    return result
+  }, null)
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger className={textTrigger} aria-label={`${name} 평가 지우기`}>
+        지우기
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submitKeepingInput(formAction)} className="grid gap-4">
+          <input type="hidden" name="reviewId" value={reviewId} />
+          <DialogHeader>
+            <DialogTitle>이 평가를 지울까요?</DialogTitle>
+            <DialogDescription>
+              <strong className="font-semibold text-foreground">
+                {name} · {score}점
+              </strong>
+              <br />
+              지운 평가와 올린 영수증은 되돌릴 수 없어요. 가게 점수에서는 {SCORE_SCHEDULE}에 빠집니다.
+            </DialogDescription>
+          </DialogHeader>
+          {state && !state.ok ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {state.error}
+            </p>
+          ) : null}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" size="touch">
+                그만두기
+              </Button>
+            </DialogClose>
+            <Button type="submit" variant="destructive" size="touch" disabled={sending}>
+              {sending ? "지우는 중…" : "평가 지우기"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
