@@ -46,13 +46,13 @@ test("이메일로 가입하면 보던 평가 화면으로 돌아가고, 로그�
   await askCode(page, email)
 
   // 틀린 번호와 짧은 비밀번호는 막고, 적은 것은 남는다
-  await page.getByLabel("메일로 받은 6자리 번호").fill("000000")
+  await page.getByLabel("메일로 받은 번호").fill("000000")
   await page.getByLabel("비밀번호").fill("mandu-pass-1")
   await page.getByRole("button", { name: "가입 마치기" }).click()
   await expect(page.getByText("번호가 맞지 않거나 시간이 지났어요.", { exact: false })).toBeVisible()
   await expect(page.getByLabel("비밀번호")).toHaveValue("mandu-pass-1")
 
-  await page.getByLabel("메일로 받은 6자리 번호").fill(await codeFrom(email))
+  await page.getByLabel("메일로 받은 번호").fill(await codeFrom(email))
   await page.getByRole("button", { name: "가입 마치기" }).click()
   await expect(page.getByRole("dialog").getByRole("heading", { name: `가입만두${t}` })).toBeVisible()
 
@@ -80,7 +80,7 @@ test("누가 내 이메일로 먼저 가입을 걸어 두어도, 내가 확인�
 
   await page.goto("/signup")
   await askCode(page, email)
-  await page.getByLabel("메일로 받은 6자리 번호").fill(await codeFrom(email, 2))
+  await page.getByLabel("메일로 받은 번호").fill(await codeFrom(email, 2))
   await page.getByLabel("비밀번호").fill("owner-pass-22")
   await page.getByRole("button", { name: "가입 마치기" }).click()
   await expect(page).toHaveURL("/")
@@ -97,7 +97,7 @@ test("비밀번호를 찾으면 새 비밀번호로 바뀌고 다른 기기의 �
   await page.goto("/login?next=%2Fme")
   await page.getByRole("link", { name: "비밀번호 찾기" }).click()
   await askCode(page, user.email)
-  await page.getByLabel("메일로 받은 6자리 번호").fill(await codeFrom(user.email))
+  await page.getByLabel("메일로 받은 번호").fill(await codeFrom(user.email))
   await page.getByLabel("새 비밀번호").fill("brand-new-pass")
   await page.getByRole("button", { name: "비밀번호 바꾸고 로그인" }).click()
   await expect(page).toHaveURL("/me")

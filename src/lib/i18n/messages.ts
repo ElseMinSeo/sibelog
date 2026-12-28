@@ -345,7 +345,7 @@ export const MESSAGES = {
   "확인 번호 받기": ["Get a code", "確認番号を受け取る", "获取验证码", "Recevoir un code"],
   "{email} 앞으로 번호를 보냈어요.": ["We sent a code to {email}.", "{email} に番号を送りました。", "验证码已发送至 {email}。", "Un code a été envoyé à {email}."],
   "{email} 앞으로 번호를 다시 보냈어요.": ["We sent a new code to {email}.", "{email} に番号をもう一度送りました。", "验证码已重新发送至 {email}。", "Un nouveau code a été envoyé à {email}."],
-  "메일로 받은 6자리 번호": ["6-digit code from the email", "メールで届いた6桁の番号", "邮件中的6位验证码", "Code à 6 chiffres reçu par e-mail"],
+  "메일로 받은 번호": ["Code from the email", "メールで届いた番号", "邮件中的验证码", "Code reçu par e-mail"],
   "{n}자 이상. 다른 사이트에서 쓰지 않는 것으로 정해 주세요.": ["At least {n} characters. Use one you don’t use on other sites.", "{n}文字以上。他のサイトで使っていないものにしてください。", "至少 {n} 个字符。请勿使用其他网站的密码。", "Au moins {n} caractères. Choisissez-en un que vous n’utilisez pas ailleurs."],
   "가입 마치기": ["Finish signing up", "登録を完了する", "完成注册", "Terminer l’inscription"],
   "비밀번호 바꾸고 로그인": ["Change password and log in", "パスワードを変えてログイン", "修改密码并登录", "Changer le mot de passe et se connecter"],
@@ -373,7 +373,7 @@ export const MESSAGES = {
   "이메일 주소를 다시 확인해 주세요. 예: name@example.com": ["Please check the email address, e.g. name@example.com", "メールアドレスをもう一度確認してください。例: name@example.com", "请检查邮箱地址，例如：name@example.com", "Vérifiez l’adresse e-mail, ex. name@example.com"],
   "비밀번호는 8자 이상으로 정해 주세요.": ["The password must be at least 8 characters.", "パスワードは8文字以上にしてください。", "密码至少需要 8 个字符。", "Le mot de passe doit compter au moins 8 caractères."],
   "비밀번호가 너무 길어요. 영문·숫자 72자, 한글 24자까지 쓸 수 있어요.": ["The password is too long. Use up to 72 letters and numbers.", "パスワードが長すぎます。英数字で72文字まで使えます。", "密码太长，最多可用 72 个英文字母和数字。", "Mot de passe trop long : 72 lettres et chiffres maximum."],
-  "메일로 받은 6자리 숫자를 적어 주세요.": ["Enter the 6-digit code from the email.", "メールで届いた6桁の数字を書いてください。", "请输入邮件中的6位数字。", "Saisissez le code à 6 chiffres reçu par e-mail."],
+  "메일로 받은 번호를 숫자로 적어 주세요.": ["Enter the code from the email, numbers only.", "メールで届いた番号を数字で書いてください。", "请输入邮件中的数字验证码。", "Saisissez le code reçu par e-mail, en chiffres."],
 
   // 내 평가
   "영수증 확인 중": ["checking receipt", "レシート確認中", "小票核对中", "ticket en vérification"],

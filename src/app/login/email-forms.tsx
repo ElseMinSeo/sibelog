@@ -124,7 +124,7 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
       </p>
       {/* 비밀번호 관리 앱이 이메일과 함께 저장하게 폼 안에 둔다 */}
       <input type="email" name="email" value={sentTo} readOnly autoComplete="username" hidden />
-      <Field id="code" name="code" label={t("메일로 받은 6자리 번호")} inputMode="numeric" autoComplete="one-time-code" maxLength={12} autoFocus />
+      <Field id="code" name="code" label={t("메일로 받은 번호")} inputMode="numeric" autoComplete="one-time-code" maxLength={12} autoFocus />
       <Field
         id="password"
         name="password"

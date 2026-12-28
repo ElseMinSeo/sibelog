@@ -17,8 +17,9 @@ describe("이메일 가입 입력 규칙", () => {
     expect(checkPassword(null)).toMatchObject({ ok: false })
   })
 
-  it("번호는 숫자 6자리. 섞인 빈칸은 뺀다", () => {
+  it("번호는 숫자 6~10자리 (Supabase 설정에 따라 다르다). 섞인 빈칸은 뺀다", () => {
     expect(checkCode(" 123 456 ")).toEqual({ ok: true, value: "123456" })
-    for (const bad of ["12345", "1234567", "12345a", "", null]) expect(checkCode(bad)).toMatchObject({ ok: false })
+    expect(checkCode("12345678")).toEqual({ ok: true, value: "12345678" })
+    for (const bad of ["12345", "12345678901", "12345a", "", null]) expect(checkCode(bad)).toMatchObject({ ok: false })
   })
 })

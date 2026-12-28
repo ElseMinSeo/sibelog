@@ -20,8 +20,8 @@ export function checkPassword(raw: unknown): Checked {
   return { ok: true, value }
 }
 
-/** 메일로 받은 6자리 번호. 붙여 넣을 때 섞인 빈칸은 뺀다. */
+/** 메일로 받은 번호. 붙여 넣을 때 섞인 빈칸은 뺀다. 자릿수는 Supabase 설정(Email OTP Length, 6~10)을 따르므로 못 박지 않는다. */
 export function checkCode(raw: unknown): Checked {
   const value = String(raw ?? "").replace(/\s/g, "")
-  return /^\d{6}$/.test(value) ? { ok: true, value } : { ok: false, error: "메일로 받은 6자리 숫자를 적어 주세요." }
+  return /^\d{6,10}$/.test(value) ? { ok: true, value } : { ok: false, error: "메일로 받은 번호를 숫자로 적어 주세요." }
 }

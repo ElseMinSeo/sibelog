@@ -37,7 +37,7 @@ export async function signInEmail(_prev: EmailState, fd: FormData): Promise<Emai
 }
 
 /**
- * 1단계: 메일로 6자리 번호를 보낸다. 가입한 이메일인지는 어느 쪽이든 알려 주지 않는다 (화면 안내 문구로 대신한다).
+ * 1단계: 메일로 번호를 보낸다. 가입한 이메일인지는 어느 쪽이든 알려 주지 않는다 (화면 안내 문구로 대신한다).
  * 비밀번호는 번호를 확인한 뒤에 받는다. 그래서 가입할 때는 아무도 모르는 임시 비밀번호를 넣는다.
  */
 export async function sendCode(mode: CodeMode, fd: FormData): Promise<EmailState> {
