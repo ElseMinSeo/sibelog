@@ -26,11 +26,11 @@ const anonClient = () =>
 
 async function askCode(page: Page, email: string) {
   // 로그인 화면에도 "이메일" 칸이 있다. 화면이 넘어간 뒤에 적는다
-  await expect(page.getByRole("button", { name: "확인 번호 받기" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "확인 메일 받기" })).toBeVisible()
   await page.getByLabel("이메일").fill(email)
   const over14 = page.getByLabel("만 14세 이상이에요")
   if (await over14.count()) await over14.check()
-  await page.getByRole("button", { name: "확인 번호 받기" }).click()
+  await page.getByRole("button", { name: "확인 메일 받기" }).click()
   await expect(page.getByRole("status").filter({ hasText: email })).toBeVisible()
 }
 
@@ -138,7 +138,7 @@ test("번호 대신 링크만 온 메일: 링크를 누르면 비밀번호를 �
   await page.goto(link.href)
   await expect(page).toHaveURL("/auth/link?next=/me") // 주소에 토큰이 남지 않는다
   await expect(page.getByText(email)).toBeVisible()
-  await page.getByLabel("새 비밀번호").fill("link-pass-77")
+  await page.getByLabel("비밀번호").fill("link-pass-77")
   await page.getByRole("button", { name: "비밀번호 정하고 로그인" }).click()
   await expect(page).toHaveURL("/me")
   expect((await anonClient().auth.signInWithPassword({ email, password: "link-pass-77" })).error).toBeNull()
@@ -153,7 +153,7 @@ test("오래된 링크나 가짜 토큰으로는 비밀번호를 못 정한다",
   const payload = Buffer.from(JSON.stringify({ sub: user.id, email: user.email, exp: 9999999999 })).toString("base64url")
   await page.goto("/") // 같은 주소에서 # 뒤만 바뀌면 새로 열리지 않는다
   await page.goto(`/auth/link#access_token=eyJhbGciOiJIUzI1NiJ9.${payload}.AAAA`)
-  await page.getByLabel("새 비밀번호").fill("hacker-pass-1")
+  await page.getByLabel("비밀번호").fill("hacker-pass-1")
   await page.getByRole("button", { name: "비밀번호 정하고 로그인" }).click()
   await expect(page.getByText("링크가 맞지 않거나 시간이 지났어요.", { exact: false })).toBeVisible()
   expect((await anonClient().auth.signInWithPassword(user)).error).toBeNull()
@@ -166,6 +166,6 @@ test("이메일 확인을 안 마친 사람이 로그인하면 번호를 다시 
   await page.getByLabel("이메일").fill(email)
   await page.getByLabel("비밀번호").fill("half-done-pass")
   await page.getByRole("button", { name: "이메일로 로그인" }).click()
-  await page.getByRole("link", { name: "회원가입에서 번호 다시 받기" }).click()
+  await page.getByRole("link", { name: "회원가입에서 메일 다시 받기" }).click()
   await expect(page).toHaveURL(/\/signup/)
 })

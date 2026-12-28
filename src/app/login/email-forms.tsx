@@ -53,7 +53,7 @@ export function EmailLoginForm({ next }: { next: string }) {
       <ErrorText state={state}>
         {state && !state.ok && state.unconfirmed ? (
           <Link href={`/signup${q}`} className="underline underline-offset-4">
-            {t("회원가입에서 번호 다시 받기")}
+            {t("회원가입에서 메일 다시 받기")}
           </Link>
         ) : null}
       </ErrorText>
@@ -100,7 +100,7 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
         ) : null}
         <ErrorText state={sendState} />
         <Button type="submit" size="cta" className="w-full" disabled={sending} aria-busy={sending || undefined}>
-          {t(sending ? "보내는 중…" : "확인 번호 받기")}
+          {t(sending ? "보내는 중…" : "확인 메일 받기")}
         </Button>
       </form>
     )
@@ -119,11 +119,12 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
       <input type="hidden" name="next" value={next} />
       <p role="status" className="text-[15px]">
         {rich(
-          resent ? "{email} 앞으로 번호를 다시 보냈어요." : "{email} 앞으로 번호를 보냈어요.",
+          resent ? "{email} 앞으로 메일을 다시 보냈어요." : "{email} 앞으로 메일을 보냈어요.",
           { email: sentTo },
           { email: (address) => <strong className="break-all">{address}</strong> },
         )}
       </p>
+      <p className="text-[15px]">{t("메일에 링크가 있으면 그 링크만 누르면 돼요. 번호가 있으면 아래에 적어 주세요.")}</p>
       {/* 비밀번호 관리 앱이 이메일과 함께 저장하게 폼 안에 둔다 */}
       <input type="email" name="email" value={sentTo} readOnly autoComplete="username" hidden />
       <Field id="code" name="code" label={t("메일로 받은 번호")} inputMode="numeric" autoComplete="one-time-code" maxLength={12} autoFocus />
@@ -141,13 +142,13 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
         {t(finishing ? "확인하는 중…" : mode === "signup" ? "가입 마치기" : "비밀번호 바꾸고 로그인")}
       </Button>
       <p className="text-sm text-muted-foreground">
-        {t("번호 대신 링크가 왔다면 그 링크를 눌러 주세요.")} {t("메일이 안 보이면 스팸함도 확인해 주세요.")}{" "}
-        {mode === "reset" ? t("가입한 적 없는 이메일에는 번호가 가지 않아요.") : null}
+        {t("메일이 안 보이면 스팸함도 확인해 주세요.")}{" "}
+        {mode === "reset" ? t("가입한 적 없는 이메일에는 메일이 가지 않아요.") : null}
       </p>
       <ErrorText state={sendState} />
       <div className="flex flex-wrap justify-between gap-x-4">
         <button type="button" onClick={resend} disabled={sending} className={textLink}>
-          {t(sending ? "보내는 중…" : "번호 다시 받기")}
+          {t(sending ? "보내는 중…" : "메일 다시 받기")}
         </button>
         <button type="button" onClick={() => setSentTo(null)} className={textLink}>
           {t("이메일 고치기")}
@@ -191,14 +192,14 @@ export function LinkPasswordForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="token" value={token} />
       <p className="text-[15px]">
-        {rich("{email} 계정의 비밀번호를 정하면 바로 로그인돼요.", { email }, { email: (address) => <strong className="break-all">{address}</strong> })}
+        {rich("{email} 확인이 끝났어요. 로그인할 때 쓸 비밀번호를 정해 주세요.", { email }, { email: (address) => <strong className="break-all">{address}</strong> })}
       </p>
       <input type="email" value={email} readOnly autoComplete="username" hidden />
       <Field
         id="password"
         name="password"
         type="password"
-        label={t("새 비밀번호")}
+        label={t("비밀번호")}
         hint={t("{n}자 이상. 다른 사이트에서 쓰지 않는 것으로 정해 주세요.", { n: PASSWORD_MIN })}
         minLength={PASSWORD_MIN}
         autoComplete="new-password"

@@ -19,7 +19,7 @@ export default async function ResetPage({ searchParams }: PageProps<"/login/rese
   return (
     <div className="mx-auto max-w-sm px-4 pt-12 pb-16">
       <h1 className="text-2xl font-bold tracking-tight">{t("비밀번호 찾기")}</h1>
-      <p className="mt-2 mb-8 text-[15px] text-muted-foreground">{t("가입한 이메일로 번호를 보내 드려요. 번호를 확인하면 새 비밀번호를 정할 수 있어요.")}</p>
+      <p className="mt-2 mb-8 text-[15px] text-muted-foreground">{t("가입한 이메일로 메일을 보내 드려요. 메일에서 확인하면 새 비밀번호를 정할 수 있어요.")}</p>
       <EmailCodeForm mode="reset" next={next} />
       <p className="mt-6 border-t pt-4 text-[15px]">
         <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium underline underline-offset-4">
