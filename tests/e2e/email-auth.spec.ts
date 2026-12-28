@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { createClient } from "@supabase/supabase-js"
 import { expect, test, type Page } from "@playwright/test"
 import { createRestaurant, createUser, pathOf, tag } from "./helpers"
@@ -107,15 +107,56 @@ test("비밀번호를 찾으면 새 비밀번호로 바뀌고 다른 기기의 �
   expect((await anonClient().auth.signInWithPassword({ email: user.email, password: "brand-new-pass" })).error).toBeNull()
 })
 
-test("가입한 이메일인지 아닌지는 화면으로 알 수 없고, 메일도 가지 않는다", async ({ page }) => {
+test("이미 가입한 이메일로 회원가입해도 번호가 오고, 그 번호로 비밀번호를 새로 정해 들어온다", async ({ page }) => {
   const user = await createUser()
-  await page.goto("/signup")
-  await askCode(page, user.email) // 이미 가입한 이메일로 회원가입
+  await page.goto("/signup?next=%2Fme")
+  await askCode(page, user.email)
+  await page.getByLabel("메일로 받은 번호").fill(await codeFrom(user.email))
+  await page.getByLabel("비밀번호").fill("again-pass-55")
+  await page.getByRole("button", { name: "가입 마치기" }).click()
+  await expect(page).toHaveURL("/me")
+  expect((await anonClient().auth.signInWithPassword(user)).error?.code).toBe("invalid_credentials")
+})
+
+test("가입한 적 없는 이메일로 비밀번호를 찾으면 화면은 똑같고 메일은 가지 않는다", async ({ page }) => {
   const stranger = newEmail()
   await page.goto("/login/reset")
-  await askCode(page, stranger) // 가입한 적 없는 이메일로 비밀번호 찾기
-  expect(await mails(user.email)).toHaveLength(0)
+  await askCode(page, stranger)
   expect(await mails(stranger)).toHaveLength(0)
+})
+
+test("번호 대신 링크만 온 메일: 링크를 누르면 비밀번호를 정하고 바로 로그인된다", async ({ page }) => {
+  const email = newEmail()
+  await page.goto("/signup")
+  await askCode(page, email)
+  await page.context().clearCookies() // 메일 앱처럼 다른 브라우저에서 연 셈
+
+  // 로컬 메일에는 번호만 있어서, Supabase 기본 메일에 들어가는 링크를 그 번호로 똑같이 만든다
+  const token = createHash("sha224").update(email + (await codeFrom(email))).digest("hex")
+  const link = new URL("/auth/v1/verify", process.env.NEXT_PUBLIC_SUPABASE_URL!)
+  link.search = String(new URLSearchParams({ token, type: "signup", redirect_to: "http://localhost:3000/auth/link?next=/me" }))
+  await page.goto(link.href)
+  await expect(page).toHaveURL("/auth/link?next=/me") // 주소에 토큰이 남지 않는다
+  await expect(page.getByText(email)).toBeVisible()
+  await page.getByLabel("새 비밀번호").fill("link-pass-77")
+  await page.getByRole("button", { name: "비밀번호 정하고 로그인" }).click()
+  await expect(page).toHaveURL("/me")
+  expect((await anonClient().auth.signInWithPassword({ email, password: "link-pass-77" })).error).toBeNull()
+})
+
+test("오래된 링크나 가짜 토큰으로는 비밀번호를 못 정한다", async ({ page }) => {
+  await page.goto("/auth/link#error=access_denied&error_code=otp_expired")
+  await expect(page.getByText("링크가 맞지 않거나 시간이 지났어요.", { exact: false })).toBeVisible()
+  await expect(page.getByRole("link", { name: "메일 다시 받기" })).toBeVisible()
+
+  const user = await createUser()
+  const payload = Buffer.from(JSON.stringify({ sub: user.id, email: user.email, exp: 9999999999 })).toString("base64url")
+  await page.goto("/") // 같은 주소에서 # 뒤만 바뀌면 새로 열리지 않는다
+  await page.goto(`/auth/link#access_token=eyJhbGciOiJIUzI1NiJ9.${payload}.AAAA`)
+  await page.getByLabel("새 비밀번호").fill("hacker-pass-1")
+  await page.getByRole("button", { name: "비밀번호 정하고 로그인" }).click()
+  await expect(page.getByText("링크가 맞지 않거나 시간이 지났어요.", { exact: false })).toBeVisible()
+  expect((await anonClient().auth.signInWithPassword(user)).error).toBeNull()
 })
 
 test("이메일 확인을 안 마친 사람이 로그인하면 번호를 다시 받는 길을 알려 준다", async ({ page }) => {

@@ -1,6 +1,8 @@
 "use server"
 
 import { randomUUID } from "node:crypto"
+import { createClient as createPlainClient } from "@supabase/supabase-js"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { checkCode, checkEmail, checkPassword } from "@/lib/email-auth"
 import { getI18n } from "@/lib/i18n/server"
@@ -37,8 +39,9 @@ export async function signInEmail(_prev: EmailState, fd: FormData): Promise<Emai
 }
 
 /**
- * 1단계: 메일로 번호를 보낸다. 가입한 이메일인지는 어느 쪽이든 알려 주지 않는다 (화면 안내 문구로 대신한다).
+ * 1단계: 메일로 번호를 보낸다. 가입한 이메일인지는 화면에 알려 주지 않는다.
  * 비밀번호는 번호를 확인한 뒤에 받는다. 그래서 가입할 때는 아무도 모르는 임시 비밀번호를 넣는다.
+ * Supabase 기본 메일에는 번호 대신 링크가 들어 있다. 그 링크는 /auth/link로 와서 비밀번호를 정한다.
  */
 export async function sendCode(mode: CodeMode, fd: FormData): Promise<EmailState> {
   const { t } = await getI18n()
@@ -46,20 +49,28 @@ export async function sendCode(mode: CodeMode, fd: FormData): Promise<EmailState
   if (!email.ok) return { ok: false, error: t(email.error) }
   if (mode === "signup" && fd.get("over14") !== "on") return { ok: false, error: t("만 14세 이상만 가입할 수 있어요.") }
 
-  const supabase = await createClient()
+  // 쿠키와 짝을 맞추는 방식(PKCE)이면 메일 앱처럼 다른 브라우저에서 연 링크가 실패한다. 그래서 쿠키를 안 쓰는 클라이언트로 보낸다
+  const supabase = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
+  })
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? (await headers()).get("origin") ?? ""
+  const link = `${origin}/auth/link?next=${encodeURIComponent(safeNextPath(String(fd.get("next") ?? "/")))}`
   let error
+  let registered = false
   if (mode === "signup") {
-    const res = await supabase.auth.signUp({ email: email.value, password: `${randomUUID()}Aa1!` })
-    error = res.error?.code === "user_already_exists" ? null : res.error
+    const res = await supabase.auth.signUp({ email: email.value, password: `${randomUUID()}Aa1!`, options: { emailRedirectTo: link } })
+    error = res.error
+    // 이미 확인이 끝난 이메일이면 Supabase는 메일을 보내지 않고, 오류나 빈 identities로만 알려 준다
+    registered = error?.code === "user_already_exists" || res.data.user?.identities?.length === 0
     if (res.data.session) {
       // Supabase의 "Confirm email"이 꺼져 있으면 메일 확인 없이 들어와진다. 남의 이메일로 가입할 수 있으니 막는다.
       console.error("sendCode: Supabase의 Confirm email이 꺼져 있다")
       await supabase.auth.signOut()
       return { ok: false, error: t("지금은 이메일로 가입할 수 없어요. 잠시 뒤 다시 해 주세요.") }
     }
-  } else {
-    error = (await supabase.auth.resetPasswordForEmail(email.value)).error
   }
+  // 이미 가입한 이메일로 회원가입해도 메일이 가게, 비밀번호를 새로 정하는 메일을 보낸다
+  if (mode === "reset" || registered) error = (await supabase.auth.resetPasswordForEmail(email.value, { redirectTo: link })).error
   if (!error) return { ok: true }
   if (error.code === "over_email_send_rate_limit") return { ok: false, error: t("방금 번호를 보냈거나 메일이 몰려 있어요. 1분 뒤 다시 눌러 주세요.") }
   if (error.code === "over_request_rate_limit") return { ok: false, error: t(BUSY) }
@@ -83,7 +94,7 @@ export async function finishWithCode(mode: CodeMode, fd: FormData): Promise<Emai
   if (!password.ok) return { ok: false, error: t(password.error) }
 
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.verifyOtp({ email: email.value, token: code.value, type: mode === "signup" ? "signup" : "recovery" })
+  const { data, error } = await supabase.auth.verifyOtp({ email: email.value, token: code.value, type: "email" }) // 가입 번호와 비밀번호 번호를 둘 다 받는다
   if (error || !data.user) {
     if (error?.code === "over_request_rate_limit") return { ok: false, error: t(BUSY) }
     if (error?.code !== "otp_expired") console.error("finishWithCode", mode, error)
@@ -98,5 +109,30 @@ export async function finishWithCode(mode: CodeMode, fd: FormData): Promise<Emai
   // 비밀번호가 샜을 수 있으니 다른 기기의 로그인은 끊는다
   const { error: othersError } = await supabase.auth.signOut({ scope: "others" })
   if (othersError) console.error("finishWithCode others", othersError)
+  redirect(safeNextPath(String(fd.get("next") ?? "/")))
+}
+
+/** 번호 대신 링크로 온 사람. 링크에 담긴 토큰으로 누구인지 확인하고, 비밀번호를 정한 뒤 로그인한다. */
+export async function finishWithLink(fd: FormData): Promise<EmailState> {
+  const { t } = await getI18n()
+  const password = checkPassword(fd.get("password"))
+  if (!password.ok) return { ok: false, error: t(password.error) }
+
+  const admin = createAdminClient()
+  const { data } = await admin.auth.getUser(String(fd.get("token") ?? ""))
+  if (!data.user?.email) return { ok: false, error: t("링크가 맞지 않거나 시간이 지났어요. 메일을 다시 받아 주세요.") }
+  const { error: passwordError } = await admin.auth.admin.updateUserById(data.user.id, { password: password.value })
+  if (passwordError) {
+    console.error("finishWithLink password", passwordError)
+    return { ok: false, error: t("처리하지 못했어요. 잠시 뒤 다시 해 주세요.") }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({ email: data.user.email, password: password.value })
+  if (error) {
+    console.error("finishWithLink login", error)
+    return { ok: false, error: t("로그인하지 못했어요. 잠시 뒤 다시 해 주세요.") }
+  }
+  const { error: othersError } = await supabase.auth.signOut({ scope: "others" })
+  if (othersError) console.error("finishWithLink others", othersError)
   redirect(safeNextPath(String(fd.get("next") ?? "/")))
 }

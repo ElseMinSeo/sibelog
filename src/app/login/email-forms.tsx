@@ -1,13 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { startTransition, useActionState, useState } from "react"
+import { startTransition, useActionState, useEffect, useState, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { orFailed, submitKeepingInput } from "@/lib/action-error"
 import { PASSWORD_MIN } from "@/lib/email-auth"
 import { useI18n } from "@/lib/i18n/client"
-import { finishWithCode, sendCode, signInEmail, type CodeMode, type EmailState } from "./email-actions"
+import { finishWithCode, finishWithLink, sendCode, signInEmail, type CodeMode, type EmailState } from "./email-actions"
 
 const FAILED = {
   lost: "연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.",
@@ -90,6 +90,7 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
   if (!sentTo) {
     return (
       <form onSubmit={submitKeepingInput(send)} className="grid gap-4">
+        <input type="hidden" name="next" value={next} />
         <Field id="email" name="email" type="email" label={t("이메일")} autoComplete="email" />
         {mode === "signup" ? (
           <label className="flex min-h-11 items-center gap-3 text-[15px]">
@@ -109,6 +110,7 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
     const fd = new FormData()
     fd.set("email", sentTo)
     fd.set("over14", "on")
+    fd.set("next", next)
     fd.set("again", "1")
     startTransition(() => send(fd))
   }
@@ -139,20 +141,8 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
         {t(finishing ? "확인하는 중…" : mode === "signup" ? "가입 마치기" : "비밀번호 바꾸고 로그인")}
       </Button>
       <p className="text-sm text-muted-foreground">
-        {t("메일이 안 보이면 스팸함도 확인해 주세요.")}{" "}
-        {mode === "signup"
-          ? rich(
-              "이미 가입한 이메일에는 번호가 가지 않아요. 비밀번호를 잊었다면 {link}로 다시 정해 주세요.",
-              { link: t("비밀번호 찾기") },
-              {
-                link: (label) => (
-                  <Link href={`/login/reset?next=${encodeURIComponent(next)}`} className="underline underline-offset-4">
-                    {label}
-                  </Link>
-                ),
-              },
-            )
-          : t("가입한 적 없는 이메일에는 번호가 가지 않아요.")}
+        {t("번호 대신 링크가 왔다면 그 링크를 눌러 주세요.")} {t("메일이 안 보이면 스팸함도 확인해 주세요.")}{" "}
+        {mode === "reset" ? t("가입한 적 없는 이메일에는 번호가 가지 않아요.") : null}
       </p>
       <ErrorText state={sendState} />
       <div className="flex flex-wrap justify-between gap-x-4">
@@ -165,4 +155,68 @@ export function EmailCodeForm({ mode, next }: { mode: CodeMode; next: string }) 
       </div>
     </form>
   )
+}
+
+// 주소의 # 뒤는 서버에 오지 않아 브라우저에서 읽는다. 읽고 나면 주소에서 지우므로 여기에 기억해 둔다
+let linkHash = ""
+const readLinkHash = () => (linkHash = window.location.hash || linkHash)
+const neverChanges = () => () => {}
+
+/** 메일의 링크로 온 사람이 비밀번호를 정한다. Supabase가 주소 뒤(#)에 로그인 토큰을 붙여 보낸다. */
+export function LinkPasswordForm({ next }: { next: string }) {
+  const { t, rich } = useI18n()
+  const hash = useSyncExternalStore(neverChanges, readLinkHash, () => null)
+  const [state, finish, finishing] = useActionState<EmailState, FormData>((_prev, fd) => orFailed(t, () => finishWithLink(fd), FAILED), null)
+
+  // 주소를 복사하거나 방문 기록을 열어도 토큰이 남지 않게 지운다
+  useEffect(() => window.history.replaceState(null, "", window.location.pathname + window.location.search), [])
+
+  if (hash === null) return null
+  const token = new URLSearchParams(hash.slice(1)).get("access_token")
+  const email = emailIn(token)
+  if (!token || !email) {
+    return (
+      <div className="grid gap-4">
+        <p role="alert" className="text-[15px]">
+          {t("링크가 맞지 않거나 시간이 지났어요. 메일을 다시 받아 주세요.")}
+        </p>
+        <Button asChild size="cta">
+          <Link href={`/login/reset?next=${encodeURIComponent(next)}`}>{t("메일 다시 받기")}</Link>
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <form onSubmit={submitKeepingInput(finish)} className="grid gap-4">
+      <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="token" value={token} />
+      <p className="text-[15px]">
+        {rich("{email} 계정의 비밀번호를 정하면 바로 로그인돼요.", { email }, { email: (address) => <strong className="break-all">{address}</strong> })}
+      </p>
+      <input type="email" value={email} readOnly autoComplete="username" hidden />
+      <Field
+        id="password"
+        name="password"
+        type="password"
+        label={t("새 비밀번호")}
+        hint={t("{n}자 이상. 다른 사이트에서 쓰지 않는 것으로 정해 주세요.", { n: PASSWORD_MIN })}
+        minLength={PASSWORD_MIN}
+        autoComplete="new-password"
+        autoFocus
+      />
+      <ErrorText state={state} />
+      <Button type="submit" size="cta" className="w-full" disabled={finishing} aria-busy={finishing || undefined}>
+        {t(finishing ? "확인하는 중…" : "비밀번호 정하고 로그인")}
+      </Button>
+    </form>
+  )
+}
+
+/** 토큰에 적힌 이메일. 화면에 보여 줄 때만 쓴다 (누구인지는 서버가 다시 확인한다). */
+function emailIn(token: string | null): string | null {
+  try {
+    return JSON.parse(atob(token!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || null
+  } catch {
+    return null
+  }
 }

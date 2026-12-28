@@ -180,12 +180,14 @@ Vercel 프로젝트는 이 저장소(`main`)에 연결되어 있고, `main`에 �
 3. **메일 내용.** Authentication → Email Templates.
    - Confirm sign up: 제목 `시베로그 가입 확인 번호`, 본문은 [`supabase/templates/confirm-signup.html`](supabase/templates/confirm-signup.html)
    - Reset password: 제목 `시베로그 비밀번호 바꾸기 번호`, 본문은 [`supabase/templates/reset-password.html`](supabase/templates/reset-password.html)
-   - 링크(`{{ .ConfirmationURL }}`)를 넣지 않는다. 링크로 확인하면 비밀번호를 새로 정하는 단계를 건너뛰어, 남의 이메일로 먼저 가입을
-     걸어 둔 사람의 비밀번호가 살아남는다.
+   - 링크(`{{ .ConfirmationURL }}`)는 넣지 않는다. 링크도 되지만(`/auth/link`에서 비밀번호를 정한다), 누른 뒤 비밀번호를 안 정하고 나가면
+     남의 이메일로 먼저 가입을 걸어 둔 사람의 비밀번호가 살아남을 수 있다.
 4. **확인.** Authentication → Sign In / Providers에서 Email이 켜져 있고 **Confirm email도 켜져 있어야** 한다 (기본값).
    끄면 남의 이메일로도 가입된다. 사이트는 꺼진 것을 알아채면 가입을 막는다. Allow anonymous sign-ins는 끈다.
-- **번호 대신 링크가 든 영어 메일이 오면** 3번이 아직 안 된 것이다 (Supabase 기본 메일). 링크는 누르지 않는다. 3번을 하고 회원가입에서 번호를 다시 받는다.
-  이미 눌렀다면 이메일 확인이 끝난 상태라 회원가입으로는 메일이 다시 가지 않는다. 3번을 하고 "비밀번호 찾기"로 비밀번호를 정한다.
+- **번호 대신 링크가 든 영어 메일이 오면** 3번이 아직 안 된 것이다 (Supabase 기본 메일). 링크를 눌러도 비밀번호를 정하고 로그인할 수 있다.
+  링크는 Redirect URLs에 사이트 주소가 있어야 제대로 돌아온다 ("데모 올리기" 4번).
+- **메일이 아예 안 오면** 한 시간 2통 한도를 넘겼거나(화면에 안내가 나온다), 받는 사람이 Supabase 프로젝트 팀원이 아니거나, 1~2번 값이 틀린 것이다.
+  까닭은 Supabase → Logs → Auth에 남는다.
 - 보내는 양은 SMTP를 켜면 한 시간 30통이 기본이고 Authentication → Rate Limits에서 바꾼다.
 
 ## 운영에 올리기 (사용자 확인 후에만)
