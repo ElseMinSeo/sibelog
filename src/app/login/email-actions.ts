@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto"
 import { createClient as createPlainClient } from "@supabase/supabase-js"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { checkCode, checkEmail, checkPassword } from "@/lib/email-auth"
+import { checkCode, checkEmail, checkPassword, mailLimitText } from "@/lib/email-auth"
 import { getI18n } from "@/lib/i18n/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -72,7 +72,7 @@ export async function sendCode(mode: CodeMode, fd: FormData): Promise<EmailState
   // 이미 가입한 이메일로 회원가입해도 메일이 가게, 비밀번호를 새로 정하는 메일을 보낸다
   if (mode === "reset" || registered) error = (await supabase.auth.resetPasswordForEmail(email.value, { redirectTo: link })).error
   if (!error) return { ok: true }
-  if (error.code === "over_email_send_rate_limit") return { ok: false, error: t("방금 번호를 보냈거나 메일이 몰려 있어요. 1분 뒤 다시 눌러 주세요.") }
+  if (error.code === "over_email_send_rate_limit") return { ok: false, error: t(mailLimitText(error.message)) }
   if (error.code === "over_request_rate_limit") return { ok: false, error: t(BUSY) }
   if (error.code === "email_address_invalid") return { ok: false, error: t("이 이메일로는 메일을 보낼 수 없어요. 다른 이메일을 적어 주세요.") }
   console.error("sendCode", mode, error)
